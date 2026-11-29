@@ -6,6 +6,7 @@ export function PlayerError({
   message,
   full,
   onRetry,
+  onDismiss,
   onTranscode,
   onExit,
 }: {
@@ -13,6 +14,8 @@ export function PlayerError({
   /** The full-screen player; the mini player has room for less. */
   full: boolean;
   onRetry: () => void;
+  /** Hides the message: an error is sometimes reported while the video carries on playing. */
+  onDismiss: () => void;
   /** Offered when the server isn't transcoding already. */
   onTranscode?: () => void;
   onExit: () => void;
@@ -34,6 +37,9 @@ export function PlayerError({
             {t('player.videoPlayer.tryTranscoding')}
           </button>
         )}
+        <button onClick={onDismiss} className="rounded-md bg-white/10 px-4 py-2 hover:bg-white/20">
+          {t('player.videoPlayer.dismiss')}
+        </button>
         <button onClick={onExit} className="rounded-md bg-white/10 px-4 py-2 hover:bg-white/20">
           {full ? t('player.videoPlayer.goBack') : t('common.close')}
         </button>

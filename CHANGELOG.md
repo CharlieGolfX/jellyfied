@@ -7,6 +7,8 @@ shown in the account menu and on the login screen.
 ## [Unreleased]
 
 ### Changed
+- A playback error can be dismissed with the new **Dismiss** button, for the times the browser
+  reports an error but the video keeps playing.
 - Pages no longer fetch every list again each time something is played, paused or marked on any of
   your devices. The new watched state, progress and favourites go straight onto what is shown, and
   lists such as Continue Watching are fetched again when you next open them.

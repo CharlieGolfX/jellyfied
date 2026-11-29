@@ -169,6 +169,7 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
     changeQuality: switchQuality,
     retry,
     retryTranscode,
+    dismissError,
   } = usePlaybackStream({
     itemId,
     item,
@@ -523,6 +524,7 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
           message={error}
           full={isFull}
           onRetry={retry}
+          onDismiss={dismissError}
           onTranscode={isFull && stream?.method !== 'Transcode' ? retryTranscode : undefined}
           onExit={exit}
         />

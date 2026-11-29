@@ -1557,6 +1557,7 @@
       "audioDelayUnavailable": "Audio delay isn’t available in this browser.",
       "directPlay": "Direct Play",
       "directStream": "Direct Stream",
+      "dismiss": "Dismiss",
       "exitPictureInPicture": "Exit picture-in-picture",
       "goBack": "Go back",
       "pictureInPicture": "Picture-in-picture",

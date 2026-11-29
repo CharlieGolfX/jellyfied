@@ -643,5 +643,7 @@ export function usePlaybackStream({
     changeQuality,
     retry,
     retryTranscode,
+    /** Hides the error without reloading: some errors are reported while the video plays on regardless. */
+    dismissError: () => setError(null),
   };
 }
