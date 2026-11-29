@@ -105,6 +105,8 @@ describe('usePictureInPicture', () => {
 });
 
 describe('useFullscreen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('asks the player to go full screen, and leaves it again', () => {
     const container = document.createElement('div');
     const request = vi.fn(() => Promise.resolve());
@@ -115,7 +117,7 @@ describe('useFullscreen', () => {
     // jsdom has no full screen, so the property is put there for the test.
     Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => element });
 
-    const { result } = renderHook(() => useFullscreen({ current: container }, { current: null }));
+    const { result } = renderHook(() => useFullscreen({ current: container }, { current: null }, true));
     act(() => result.current.toggleFullscreen());
     expect(request).toHaveBeenCalled();
     element = container;
@@ -133,9 +135,59 @@ describe('useFullscreen', () => {
     const video = Object.assign(document.createElement('video'), { webkitEnterFullscreen: vi.fn() });
     const container = document.createElement('div');
     Object.defineProperty(container, 'requestFullscreen', { value: undefined });
-    const { result } = renderHook(() => useFullscreen({ current: container }, { current: video }));
+    const { result } = renderHook(() => useFullscreen({ current: container }, { current: video }, true));
     act(() => result.current.toggleFullscreen());
     expect(video.webkitEnterFullscreen).toHaveBeenCalled();
+  });
+
+  it('turns the phone to landscape in the Jellyfin app while the player is open, and back when it closes', () => {
+    const host = { enableFullscreen: vi.fn(), disableFullscreen: vi.fn() };
+    vi.stubGlobal('NativeInterface', host);
+    const container = document.createElement('div');
+    const request = vi.fn(() => Promise.resolve());
+    container.requestFullscreen = request;
+    const { result, rerender, unmount } = renderHook(
+      (active: boolean) => useFullscreen({ current: container }, { current: null }, active),
+      { props: true },
+    );
+    expect(host.enableFullscreen).toHaveBeenCalledTimes(1);
+    expect(result.current.isFullscreen).toBe(true);
+
+    // The button leaves the app's full screen, and goes back in; the browser's is never asked for.
+    act(() => result.current.toggleFullscreen());
+    expect(host.disableFullscreen).toHaveBeenCalledTimes(1);
+    expect(result.current.isFullscreen).toBe(false);
+    act(() => result.current.toggleFullscreen());
+    expect(host.enableFullscreen).toHaveBeenCalledTimes(2);
+    expect(request).not.toHaveBeenCalled();
+
+    // Down to the mini player, then closed.
+    rerender(false);
+    expect(host.disableFullscreen).toHaveBeenCalledTimes(2);
+    expect(result.current.isFullscreen).toBe(false);
+    rerender(true);
+    unmount();
+    expect(host.disableFullscreen).toHaveBeenCalledTimes(3);
+  });
+
+  it('locks a wide video to landscape on a phone, and lets go when full screen ends', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} }));
+    const lock = vi.fn(() => Promise.resolve());
+    const unlock = vi.fn();
+    Object.defineProperty(screen, 'orientation', { configurable: true, value: { lock, unlock } });
+    const container = document.createElement('div');
+    container.requestFullscreen = vi.fn(() => Promise.resolve());
+    const video = document.createElement('video');
+    Object.defineProperties(video, { videoWidth: { value: 1920 }, videoHeight: { value: 1080 } });
+    let element: Element | null = null;
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => element });
+
+    const { result } = renderHook(() => useFullscreen({ current: container }, { current: video }, true));
+    await act(async () => result.current.toggleFullscreen());
+    expect(lock).toHaveBeenCalledWith('landscape');
+    element = null;
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')));
+    expect(unlock).toHaveBeenCalled();
   });
 });
 
@@ -160,7 +212,6 @@ describe('usePlayerSizes', () => {
     act(() => resized());
     act(() => void video.dispatchEvent(new Event('loadedmetadata')));
     expect(result.current).toEqual({ box: { width: 1280, height: 720 }, video: { width: 1920, height: 800 } });
-    vi.unstubAllGlobals();
   });
 });
 

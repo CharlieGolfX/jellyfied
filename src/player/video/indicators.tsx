@@ -12,7 +12,7 @@ export function EndsAt({ remaining, speed }: { remaining: number; speed: number 
   const [timeFormat] = useTimeFormat();
   const end = new Date(now + (remaining / speed) * 1000);
   return (
-    <span className="mr-2 hidden text-sm text-white/70 tabular-nums sm:inline">
+    <span className="mr-2 text-sm text-white/70 tabular-nums">
       {t('player.video.indicators.endsAt', { time: formatTimeOfDay(end, timeFormat) })}
     </span>
   );

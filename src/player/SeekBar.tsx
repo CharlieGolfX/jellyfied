@@ -76,7 +76,8 @@ export function SeekBar({ current, duration, buffered, onSeek, className, compac
         ref={trackRef}
         className={clsx(
           'relative w-full overflow-visible rounded-full bg-white/20 transition-[height]',
-          compact ? 'h-1 group-hover/seek:h-1.5' : 'h-1 group-hover/seek:h-1.5',
+          // No hover on a phone: a thicker track and a handle that stays, so there is something to grab.
+          compact ? 'h-1 group-hover/seek:h-1.5' : 'h-1 group-hover/seek:h-1.5 compact:h-1.5',
         )}
       >
         <div className="absolute inset-y-0 left-0 rounded-full bg-white/25" style={{ width: `${bufPct}%` }} />
@@ -90,7 +91,7 @@ export function SeekBar({ current, duration, buffered, onSeek, className, compac
         <div
           className={clsx(
             'absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow transition-opacity',
-            drag !== null ? 'opacity-100' : 'opacity-0 group-hover/seek:opacity-100',
+            drag !== null ? 'opacity-100' : clsx('opacity-0 group-hover/seek:opacity-100', !compact && 'compact:opacity-100'),
           )}
           style={{ left: `${pct}%` }}
         />

@@ -7,6 +7,12 @@ shown in the account menu and on the login screen.
 ## [Unreleased]
 
 ### Changed
+- The video player on phones and tablets: play and skip sit in the middle of the picture, casting
+  moves to the top bar, the volume slider gives way to the phone's own buttons, and the seek bar
+  keeps a handle to drag. The full screen button no longer runs off small screens.
+- In the official Jellyfin app, the player turns the phone to landscape and hides the system bars
+  as Jellyfin's own player does, and the full screen button switches that off and on. In a mobile
+  browser, full screen locks a wide video to landscape.
 - A playback error can be dismissed with the new **Dismiss** button, for the times the browser
   reports an error but the video keeps playing.
 - Pages no longer fetch every list again each time something is played, paused or marked on any of

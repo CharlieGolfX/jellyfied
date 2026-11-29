@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import type { JellyfinApi } from '@/api/client';
 import type { BaseItemDto, MediaSegment } from '@/api/types';
 import { ticksToSeconds } from '@/lib/format';
@@ -71,28 +71,111 @@ export function usePictureInPicture(videoRef: RefObject<HTMLVideoElement | null>
   return { inPip, togglePip };
 }
 
-/** Browser full screen for the player (or for the video alone on iPhone, which allows nothing else). */
-export function useFullscreen(containerRef: RefObject<HTMLElement | null>, videoRef: RefObject<HTMLVideoElement | null>) {
-  const [isFullscreen, setIsFullscreen] = useState(false);
+/**
+ * The bridge the official Jellyfin Android app adds to every page it shows. Full screen there turns
+ * the phone to landscape (whatever the auto-rotate setting) and hides the system bars; the WebView
+ * has no browser full screen of its own.
+ */
+interface HostApp {
+  enableFullscreen: () => unknown;
+  disableFullscreen: () => unknown;
+}
+
+function hostApp(): HostApp | null {
+  const host = (window as { NativeInterface?: Partial<HostApp> }).NativeInterface;
+  return host && typeof host.enableFullscreen === 'function' && typeof host.disableFullscreen === 'function' ? (host as HostApp) : null;
+}
+
+const coarsePointer = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+
+/** On a phone or tablet, a wide video in full screen turns the screen to landscape. */
+function lockLandscape(video: HTMLVideoElement | null) {
+  if (!coarsePointer() || !video || video.videoWidth < video.videoHeight) return;
+  const orientation = screen.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
+  void orientation?.lock?.('landscape').catch(() => {});
+}
+
+function unlockOrientation() {
+  try {
+    screen.orientation?.unlock?.();
+  } catch {
+    // Not supported here.
+  }
+}
+
+/**
+ * Full screen for the player: the host app's (in the official Jellyfin app, on by itself while the
+ * full-screen player is open), else the browser's (for the video alone on iPhone, which allows
+ * nothing else).
+ */
+export function useFullscreen(
+  containerRef: RefObject<HTMLElement | null>,
+  videoRef: RefObject<HTMLVideoElement | null>,
+  /** The full-screen player is open (not the mini player). */
+  active: boolean,
+) {
+  const [host] = useState(hostApp);
+  /** In the host app: whether full screen is wanted while the player is open. */
+  const [hostWanted, setHostWanted] = useState(true);
+  const [browserFullscreen, setBrowserFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!host || !active || !hostWanted) return;
+    host.enableFullscreen();
+    return () => void host.disableFullscreen();
+  }, [host, active, hostWanted]);
+
   const toggleFullscreen = useCallback(() => {
+    if (host) {
+      setHostWanted((w) => !w);
+      return;
+    }
     const el = containerRef.current;
     const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (document.fullscreenElement) {
-      void document.exitFullscreen();
+      void document.exitFullscreen().catch(() => {});
     } else if (el?.requestFullscreen) {
-      void el.requestFullscreen().catch(() => {});
+      void el
+        .requestFullscreen()
+        .then(() => lockLandscape(videoRef.current))
+        .catch(() => {});
     } else if (video?.webkitEnterFullscreen) {
       video.webkitEnterFullscreen();
     }
-  }, [containerRef, videoRef]);
+  }, [host, containerRef, videoRef]);
 
   useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onChange = () => {
+      const on = Boolean(document.fullscreenElement);
+      setBrowserFullscreen(on);
+      if (!on) unlockOrientation();
+    };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  return { isFullscreen, toggleFullscreen };
+  return { isFullscreen: host ? active && hostWanted : browserFullscreen, toggleFullscreen };
+}
+
+const COMPACT_QUERY = '(pointer: coarse), (max-width: 639px)';
+
+function subscribeCompact(onChange: () => void) {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const query = window.matchMedia(COMPACT_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/**
+ * Phones, tablets and narrow windows: the player puts play and skip in the middle of the picture
+ * and keeps the bottom row short enough to fit. Matches the `compact:` variant in index.css.
+ */
+export function useCompactPlayer() {
+  return useSyncExternalStore(
+    subscribeCompact,
+    () => typeof window.matchMedia === 'function' && window.matchMedia(COMPACT_QUERY).matches,
+    () => false,
+  );
 }
 
 /** Controls that go away after three seconds without the mouse, a key or a touch. */

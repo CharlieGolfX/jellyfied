@@ -28,7 +28,7 @@ import { EndsAt, SleepIndicator } from './video/indicators';
 import { ChaptersMenu, PictureMenu, SettingsMenu, SubtitlesMenu } from './video/menus';
 import { hlsJsSupported } from './video/hlsSupport';
 import { MiniOverlay } from './video/MiniOverlay';
-import { ControlBar, TopBar } from './video/PlayerBars';
+import { CenterControls, ControlBar, TopBar } from './video/PlayerBars';
 import { PlayerError } from './video/PlayerError';
 import { pipSupported, readNumber, SEGMENT_LABELS, VOLUME_KEY, type PlayerPanel } from './video/shared';
 import { ShortcutsHelp } from './video/ShortcutsHelp';
@@ -40,6 +40,7 @@ import { usePlaybackStream } from './video/usePlaybackStream';
 import {
   useActiveSegment,
   useAutoHide,
+  useCompactPlayer,
   useFullscreen,
   useOsd,
   usePictureInPicture,
@@ -108,9 +109,10 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
   const [upNextDismissed, setUpNextDismissed] = useState(false);
   const [speed, setSpeed] = useState(1);
   const { inPip, togglePip } = usePictureInPicture(videoRef);
-  const { isFullscreen, toggleFullscreen } = useFullscreen(containerRef, videoRef);
+  const { isFullscreen, toggleFullscreen } = useFullscreen(containerRef, videoRef, isFull);
   const { visible: controlsVisible, poke, hide: hideControls } = useAutoHide();
   const { osd, flash } = useOsd();
+  const compact = useCompactPlayer();
 
   // Episodes remember the audio and subtitle track per show (see trackMemory.ts), following the
   // user's "Remember audio/subtitle selections" preferences.
@@ -471,6 +473,29 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
   }
 
   const { title, subtitle, titleParts, subtitleParts } = playerTitles(item);
+  /** AirPlay and Chromecast: in the bottom row, or in the top bar in the phone layout. */
+  const castButtons = (
+    <>
+      {airPlay.available && (
+        <ControlButton
+          label={airPlay.active ? t('player.videoPlayer.airplayActive') : t('player.videoPlayer.airplay')}
+          onClick={airPlay.pick}
+          active={airPlay.active}
+        >
+          <Airplay size={24} />
+        </ControlButton>
+      )}
+      {chromecastSupported && !inSync && (
+        <ControlButton
+          label={t('player.videoPlayer.playOnChromecast')}
+          onClick={() => void connectChromecast()}
+          active={cast.status === 'loading'}
+        >
+          <Cast size={24} />
+        </ControlButton>
+      )}
+    </>
+  );
   /** Opens a page in place of the full-screen player, which carries on in the mini player. */
   const openPage = (to: string) => navigate(to, { replace: true });
 
@@ -592,7 +617,19 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
             onNavigate={openPage}
             onMinimize={minimize}
             onExit={exit}
+            compact={compact}
+            actions={compact ? castButtons : undefined}
           />
+
+          {compact && !error && !loading && (
+            <CenterControls
+              visible={showControls && panel === 'none'}
+              playing={playing}
+              seekSteps={seekSteps}
+              onTogglePlay={togglePlay}
+              onSkip={skip}
+            />
+          )}
 
           <ControlBar
             visible={showControls}
@@ -613,6 +650,7 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
             onMutedChange={setMuted}
             onVolumeChange={setVolume}
             onToggleFullscreen={toggleFullscreen}
+            compact={compact}
             indicators={
               <>
                 <SleepIndicator />
@@ -688,24 +726,7 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
                 setPanel('none');
               }}
             />
-            {airPlay.available && (
-              <ControlButton
-                label={airPlay.active ? t('player.videoPlayer.airplayActive') : t('player.videoPlayer.airplay')}
-                onClick={airPlay.pick}
-                active={airPlay.active}
-              >
-                <Airplay size={24} />
-              </ControlButton>
-            )}
-            {chromecastSupported && !inSync && (
-              <ControlButton
-                label={t('player.videoPlayer.playOnChromecast')}
-                onClick={() => void connectChromecast()}
-                active={cast.status === 'loading'}
-              >
-                <Cast size={24} />
-              </ControlButton>
-            )}
+            {!compact && castButtons}
             {pipSupported && (
               <ControlButton
                 label={inPip ? t('player.videoPlayer.exitPictureInPicture') : t('player.videoPlayer.pictureInPicture')}

@@ -21,7 +21,8 @@ export function ControlButton({
       title={label}
       aria-label={label}
       className={clsx(
-        'flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15',
+        // Narrower on phones, so the bottom row fits a 320px screen.
+        'flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white/15 compact:w-10',
         active ? 'text-accent' : 'text-white',
       )}
     >

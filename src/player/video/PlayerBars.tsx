@@ -63,6 +63,8 @@ export function TopBar({
   onNavigate,
   onMinimize,
   onExit,
+  compact,
+  actions,
 }: {
   visible: boolean;
   title: TitlePart;
@@ -76,11 +78,16 @@ export function TopBar({
   onOpenPicker?: () => void;
   onMinimize: () => void;
   onExit: () => void;
+  /** The phone layout: tighter, and without the second minimise button (back does the same). */
+  compact?: boolean;
+  /** Buttons shown before stop, e.g. casting in the phone layout. */
+  actions?: ReactNode;
 }) {
   return (
     <div
       className={clsx(
-        'absolute inset-x-0 top-0 z-10 flex items-center gap-4 bg-gradient-to-b from-black/80 to-transparent px-4 pt-4 pb-12 transition-opacity duration-300 sm:px-6',
+        'absolute inset-x-0 top-0 z-10 flex items-center bg-gradient-to-b from-black/80 to-transparent transition-opacity duration-300',
+        compact ? 'gap-1 px-2 pt-2 pb-10' : 'gap-4 px-4 pt-4 pb-12 sm:px-6',
         barVisibility(visible),
       )}
     >
@@ -93,7 +100,7 @@ export function TopBar({
         <ArrowLeft size={26} />
       </button>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-lg font-semibold">
+        <div className={clsx('truncate font-semibold', compact ? 'text-base' : 'text-lg')}>
           <TitleLink part={title} onNavigate={onNavigate} />
         </div>
         {subtitle && subtitle.length > 0 && (
@@ -128,14 +135,17 @@ export function TopBar({
             <Users size={15} /> {group.GroupName} · {group.Participants.length}
           </span>
         ))}
-      <button
-        onClick={onMinimize}
-        className="rounded-full p-2 text-white hover:bg-white/15"
-        aria-label={t('player.video.playerBars.minimizePlayer')}
-        title={t('player.video.playerBars.minimizePlayer')}
-      >
-        <ChevronDown size={26} />
-      </button>
+      {actions}
+      {!compact && (
+        <button
+          onClick={onMinimize}
+          className="rounded-full p-2 text-white hover:bg-white/15"
+          aria-label={t('player.video.playerBars.minimizePlayer')}
+          title={t('player.video.playerBars.minimizePlayer')}
+        >
+          <ChevronDown size={26} />
+        </button>
+      )}
       <button
         onClick={onExit}
         className="rounded-full p-2 text-white hover:bg-white/15"
@@ -148,9 +158,78 @@ export function TopBar({
   );
 }
 
+/** The circular arrow of a skip button, with the seconds inside it. */
+function SkipIcon({ seconds, forward, size }: { seconds: number; forward: boolean; size: number }) {
+  const Icon = forward ? RotateCw : RotateCcw;
+  return (
+    <span className="relative">
+      <Icon size={size} />
+      <span className={clsx('absolute inset-0 flex items-center justify-center font-bold', size > 30 ? 'text-[11px]' : 'text-[8px]')}>
+        {seconds}
+      </span>
+    </span>
+  );
+}
+
+/** Play and skip in the middle of the picture, where a thumb reaches them, in the phone layout. */
+export function CenterControls({
+  visible,
+  playing,
+  seekSteps,
+  onTogglePlay,
+  onSkip,
+}: {
+  visible: boolean;
+  playing: boolean;
+  seekSteps: SeekSteps;
+  onTogglePlay: () => void;
+  onSkip: (seconds: number) => void;
+}) {
+  const button = clsx(
+    'flex items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors active:bg-white/25',
+    visible ? 'pointer-events-auto' : 'pointer-events-none',
+  );
+  return (
+    <div
+      data-testid="player-center-controls"
+      className={clsx(
+        'pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-10 transition-opacity duration-300 sm:gap-16',
+        visible ? 'opacity-100' : 'opacity-0',
+      )}
+    >
+      <button
+        onClick={() => onSkip(-seekSteps.back)}
+        className={clsx(button, 'h-14 w-14')}
+        tabIndex={visible ? undefined : -1}
+        aria-label={t('player.video.playerBars.backSeconds', { back: seekSteps.back })}
+      >
+        <SkipIcon seconds={seekSteps.back} forward={false} size={32} />
+      </button>
+      <button
+        onClick={onTogglePlay}
+        className={clsx(button, 'h-18 w-18')}
+        tabIndex={visible ? undefined : -1}
+        aria-label={playing ? t('common.pause') : t('common.play')}
+      >
+        {playing ? <Pause size={38} fill="currentColor" /> : <Play size={38} fill="currentColor" className="ml-1" />}
+      </button>
+      <button
+        onClick={() => onSkip(seekSteps.forward)}
+        className={clsx(button, 'h-14 w-14')}
+        tabIndex={visible ? undefined : -1}
+        aria-label={t('player.video.playerBars.forwardSeconds', { forward: seekSteps.forward })}
+      >
+        <SkipIcon seconds={seekSteps.forward} forward size={32} />
+      </button>
+    </div>
+  );
+}
+
 /**
  * The controls along the bottom of the full-screen player: the seek bar, then play, skip and
  * volume on the left, and on the right the indicators, the menus (passed as children) and full screen.
+ * In the phone layout play and skip are in the middle of the picture instead (see CenterControls),
+ * there is no volume (the phone's buttons do that) and the indicators get a line of their own.
  */
 export function ControlBar({
   visible,
@@ -173,6 +252,7 @@ export function ControlBar({
   onToggleFullscreen,
   indicators,
   children,
+  compact,
 }: {
   visible: boolean;
   playing: boolean;
@@ -198,6 +278,7 @@ export function ControlBar({
   /** What is shown before the menus: the sleep timer, when it ends, the speed, how it is played. */
   indicators?: ReactNode;
   children?: ReactNode;
+  compact?: boolean;
 }) {
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   // Turning the wheel over the speaker or its slider changes the volume.
@@ -209,12 +290,14 @@ export function ControlBar({
   return (
     <div
       className={clsx(
-        'absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-16 pb-4 transition-opacity duration-300 sm:px-6',
+        'absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent transition-opacity duration-300',
+        compact ? 'px-3 pt-12 pb-2' : 'px-4 pt-16 pb-4 sm:px-6',
         barVisibility(visible),
       )}
     >
-      <div className="flex items-center gap-3 text-sm text-white/80 tabular-nums">
-        <span className="w-16">{formatClock(currentTime)}</span>
+      {compact && <div className="mb-1 flex min-h-5 flex-wrap items-center gap-y-1 text-sm empty:hidden">{indicators}</div>}
+      <div className={clsx('flex items-center text-white/80 tabular-nums', compact ? 'gap-2 text-xs' : 'gap-3 text-sm')}>
+        <span className={compact ? 'w-12' : 'w-16'}>{formatClock(currentTime)}</span>
         <SeekBar
           className="flex-1"
           current={currentTime}
@@ -225,65 +308,78 @@ export function ControlBar({
           renderPreview={renderPreview}
           previewWidth={renderPreview ? TRICKPLAY_PREVIEW_WIDTH : undefined}
         />
-        <span className="w-16 text-right">-{formatClock(Math.max(0, remaining))}</span>
+        <span className={clsx('text-right', compact ? 'w-12' : 'w-16')}>-{formatClock(Math.max(0, remaining))}</span>
       </div>
-      <div className="mt-2 flex items-center gap-1 sm:gap-2">
-        <ControlButton label={playing ? t('common.pause') : t('common.play')} onClick={onTogglePlay}>
-          {playing ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
-        </ControlButton>
-        <ControlButton label={t('player.video.playerBars.backSeconds', { back: seekSteps.back })} onClick={() => onSkip(-seekSteps.back)}>
-          <span className="relative">
-            <RotateCcw size={24} />
-            <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold">{seekSteps.back}</span>
-          </span>
-        </ControlButton>
-        <ControlButton
-          label={t('player.video.playerBars.forwardSeconds', { forward: seekSteps.forward })}
-          onClick={() => onSkip(seekSteps.forward)}
-        >
-          <span className="relative">
-            <RotateCw size={24} />
-            <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold">{seekSteps.forward}</span>
-          </span>
-        </ControlButton>
-        {onNext && (
-          <ControlButton label={t('common.next')} onClick={onNext}>
-            <SkipForward size={24} fill="currentColor" />
-          </ControlButton>
-        )}
-        <div ref={volumeRef} className="group/vol ml-1 flex items-center">
+      {compact ? (
+        // Wraps rather than pushing full screen off a narrow screen.
+        <div className="mt-1 flex flex-wrap items-center justify-end">
+          {onNext && (
+            <ControlButton label={t('common.next')} onClick={onNext}>
+              <SkipForward size={22} fill="currentColor" />
+            </ControlButton>
+          )}
+          <div className="flex-1" />
+          {children}
           <ControlButton
-            label={muted ? t('player.video.playerBars.unmute') : t('player.video.playerBars.mute')}
-            onClick={() => onMutedChange((m) => !m)}
+            label={isFullscreen ? t('player.video.playerBars.exitFullScreen') : t('player.video.playerBars.fullScreen')}
+            onClick={onToggleFullscreen}
           >
-            <VolumeIcon size={24} />
+            {isFullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
           </ControlButton>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.02}
-            value={muted ? 0 : volume}
-            onChange={(e) => {
-              onVolumeChange(Number(e.target.value));
-              onMutedChange(false);
-            }}
-            className="w-0 opacity-0 transition-all group-hover/vol:w-24 group-hover/vol:opacity-100 focus:w-24 focus:opacity-100"
-            aria-label={t('player.video.playerBars.volume')}
-          />
         </div>
+      ) : (
+        <div className="mt-2 flex items-center gap-1 sm:gap-2">
+          <ControlButton label={playing ? t('common.pause') : t('common.play')} onClick={onTogglePlay}>
+            {playing ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
+          </ControlButton>
+          <ControlButton label={t('player.video.playerBars.backSeconds', { back: seekSteps.back })} onClick={() => onSkip(-seekSteps.back)}>
+            <SkipIcon seconds={seekSteps.back} forward={false} size={24} />
+          </ControlButton>
+          <ControlButton
+            label={t('player.video.playerBars.forwardSeconds', { forward: seekSteps.forward })}
+            onClick={() => onSkip(seekSteps.forward)}
+          >
+            <SkipIcon seconds={seekSteps.forward} forward size={24} />
+          </ControlButton>
+          {onNext && (
+            <ControlButton label={t('common.next')} onClick={onNext}>
+              <SkipForward size={24} fill="currentColor" />
+            </ControlButton>
+          )}
+          <div ref={volumeRef} className="group/vol ml-1 flex items-center">
+            <ControlButton
+              label={muted ? t('player.video.playerBars.unmute') : t('player.video.playerBars.mute')}
+              onClick={() => onMutedChange((m) => !m)}
+            >
+              <VolumeIcon size={24} />
+            </ControlButton>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.02}
+              value={muted ? 0 : volume}
+              onChange={(e) => {
+                onVolumeChange(Number(e.target.value));
+                onMutedChange(false);
+              }}
+              className="w-0 opacity-0 transition-all group-hover/vol:w-24 group-hover/vol:opacity-100 focus:w-24 focus:opacity-100"
+              aria-label={t('player.video.playerBars.volume')}
+            />
+          </div>
 
-        <div className="flex-1" />
+          <div className="flex-1" />
 
-        {indicators}
-        {children}
-        <ControlButton
-          label={isFullscreen ? t('player.video.playerBars.exitFullScreen') : t('player.video.playerBars.fullScreen')}
-          onClick={onToggleFullscreen}
-        >
-          {isFullscreen ? <Minimize size={24} /> : <Maximize size={24} />}
-        </ControlButton>
-      </div>
+          {indicators}
+          {children}
+          <ControlButton
+            label={isFullscreen ? t('player.video.playerBars.exitFullScreen') : t('player.video.playerBars.fullScreen')}
+            onClick={onToggleFullscreen}
+          >
+            {isFullscreen ? <Minimize size={24} /> : <Maximize size={24} />}
+          </ControlButton>
+        </div>
+      )}
     </div>
   );
 }
