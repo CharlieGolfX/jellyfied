@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, type FakeServer } from '@/test/renderPage';
+import { dayOf } from '@/lib/playtime';
 import FavoritesPage from './Favorites';
 import HomePage from './Home';
 import SearchPage from './Search';
@@ -68,9 +69,11 @@ describe('pages', () => {
   });
 
   it('stats count only what was actually played', async () => {
+    // The first version's titles go on its first day: today, so they fall inside the default 30 days.
+    const today = dayOf(new Date());
     const playtime = {
-      since: '2026-10-01',
-      days: { [new Date().toISOString().slice(0, 10)]: { v: 7200, a: 300 } },
+      since: today,
+      days: { [today]: { v: 7200, a: 300 } },
       items: { 'movie-1': { s: 7200, n: 2, k: 'video' }, 'song-1': { s: 300, n: 1, k: 'audio' } },
     };
     const marked = { ...movie, Id: 'movie-2', Name: 'Marked Only', UserData: { Played: true, PlayCount: 1, IsFavorite: false } };
