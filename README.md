@@ -197,6 +197,8 @@ The posters and descriptions are what the Jellyfin server fetched for them from
   marking something as watched doesn't. Choose to compare with the others on the server who do
   the same, anonymously ("You watched more Drama than anyone else here"); nobody sees anyone
   else's numbers, names or titles.
+- Year in review: in December and January, each user's year in films, shows and genres, ending with
+  a poster to share. Administrators can try it at any time under Server dashboard > Debug
 - Your preferences follow your account: colours, subtitle appearance, skip lengths, time display,
   the home page layout and the tracks remembered per show are the same in every browser you sign
   in to. This can be switched off under Account settings.

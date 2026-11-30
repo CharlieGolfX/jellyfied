@@ -122,6 +122,28 @@
       "videoCopy": "Video copy",
       "viewAll": "View all"
     },
+    "debug": {
+      "closed": "Closed until December",
+      "data": "Playtime",
+      "dataHint": "The made-up years use titles from your library. Nothing is saved.",
+      "description": "Try out what otherwise only shows at certain times. Only administrators see this.",
+      "open": "Open for {year}",
+      "own": "Your own",
+      "reset": "Show the invitation again",
+      "resetDone": "The invitation shows on your home page again, in December and January",
+      "samples": {
+        "binge": "Made up: a binge",
+        "films": "Made up: films only",
+        "full": "Made up: films, shows and music",
+        "little": "Made up: too little to show",
+        "noArt": "Made up: without pictures",
+        "shows": "Made up: shows only"
+      },
+      "show": "Open year in review",
+      "title": "Debug",
+      "wrappedHint": "Everyone sees their own in December and January. Here you can open it at any time.",
+      "year": "Year"
+    },
     "devices": {
       "cannotRemoveCurrent": "You can’t remove the device you are using",
       "deviceCount": {
@@ -299,6 +321,7 @@
       "backups": "Backups",
       "branding": "Branding",
       "dashboard": "Dashboard",
+      "debug": "Debug",
       "devices": "Devices",
       "general": "General",
       "groupManage": "Manage",
@@ -1787,5 +1810,149 @@
     "signOut": "Sign out",
     "stats": "Your stats",
     "switchTo": "Switch to {name}"
+  },
+  "wrapped": {
+    "back": "Back",
+    "closed": {
+      "hint": "It stays open through January.",
+      "title": "Your year in review opens on 1 December"
+    },
+    "count": {
+      "episodes": {
+        "one": "{n} episode",
+        "other": "{n} episodes"
+      },
+      "films": {
+        "one": "{n} film",
+        "other": "{n} films"
+      },
+      "hours": {
+        "one": "{n} hour",
+        "other": "{n} hours"
+      }
+    },
+    "debugOwn": "Test with your own playtime",
+    "debugSample": "Test with made-up playtime",
+    "film": {
+      "detail": {
+        "one": "Watched once, {time}",
+        "other": "Watched {count} times, {time}"
+      },
+      "lead": "The film you spent the most time with",
+      "rewatched": {
+        "one": "You watched {name} once.",
+        "other": "You came back to {name} and watched it {count} times."
+      }
+    },
+    "genres": {
+      "decade": "{share} of it came from the {decade}s.",
+      "heading": "{name} had most of your time"
+    },
+    "habits": {
+      "binge": {
+        "one": "{count} episode of {name} in one day",
+        "other": "{count} episodes of {name} in one day"
+      },
+      "bingeDay": "That was {date}.",
+      "busiest": "Your longest day was {date}, with {time}.",
+      "streak": {
+        "one": "You watched something {count} day in a row.",
+        "other": "You watched something {count} days in a row."
+      },
+      "weekday": "You watched most on a {weekday}",
+      "weekdayLine": "You watched most on a {weekday}."
+    },
+    "intro": {
+      "heading": "The year {name} pressed play",
+      "line": "Everything here is what you played in Jellyfied.",
+      "since": "Everything here is what you played in Jellyfied since {date}, when it began keeping track."
+    },
+    "invite": {
+      "open": "See what you watched most",
+      "title": "Your year in review is ready"
+    },
+    "little": {
+      "hint": "Your year in review takes at least an hour of films or shows played in Jellyfied.",
+      "title": "Not enough of {year} to look back on"
+    },
+    "music": {
+      "heading": "And {time} of music",
+      "line": {
+        "one": "{n} song played through.",
+        "other": "{n} songs played through."
+      }
+    },
+    "name": "Year in review",
+    "next": "Next",
+    "persona": {
+      "allRounder": {
+        "line": "Films one night, a show the next.",
+        "name": "The all-rounder"
+      },
+      "binger": {
+        "line": "Once you start, the season is as good as over.",
+        "name": "The binge watcher"
+      },
+      "explorer": {
+        "line": "A bit of everything, and never the same thing for long.",
+        "name": "The explorer"
+      },
+      "filmBuff": {
+        "line": "Two hours, one story, and then the credits.",
+        "name": "The film buff"
+      },
+      "lead": "Looking back, you are",
+      "regular": {
+        "line": "Three weeks or more without missing a day.",
+        "name": "The regular"
+      },
+      "rewatcher": {
+        "line": "You know how it ends, and you watch it anyway.",
+        "name": "The rewatcher"
+      },
+      "seriesFan": {
+        "line": "A story is only getting started after two hours.",
+        "name": "The series fan"
+      },
+      "weekender": {
+        "line": "Weekdays are for waiting. The weekend is for watching.",
+        "name": "The weekender"
+      }
+    },
+    "poster": {
+      "genres": "A story of {names}",
+      "starring": "Starring {names}",
+      "title": "{name}’s {year}",
+      "with": "With {names}"
+    },
+    "share": {
+      "copied": "Image copied",
+      "copy": "Copy image",
+      "failed": "The image could not be made in this browser.",
+      "heading": "Your year, as a poster",
+      "hint": "The image is made in your browser. It shows your name and the titles on it, and only goes where you send it.",
+      "save": "Save image",
+      "share": "Share"
+    },
+    "show": {
+      "detail": {
+        "one": "{n} episode, {time}",
+        "other": "{n} episodes, {time}"
+      },
+      "lead": "The show you spent the most time with"
+    },
+    "slide": "Page {number} of {total}",
+    "time": {
+      "heading": {
+        "one": "You watched for {n} hour",
+        "other": "You watched for {n} hours"
+      },
+      "line": {
+        "one": "That was on {count} day: {films} and {episodes}.",
+        "other": "That was over {count} days: {films} and {episodes}."
+      },
+      "month": "{month} was your biggest month."
+    },
+    "title": "{year} in review"
   }
 }

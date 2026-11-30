@@ -6,6 +6,17 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+### Added
+- **Year in review**: in December and January, each user can look back on what they watched most in
+  Jellyfied that year: shows, films, genres, months, longest day, biggest binge, and what kind of
+  viewer it makes them. It is worked out from the same playtime as Your stats, and ends with the year
+  as a film poster to share, save or copy. The home page and the account menu lead to it.
+- A **Debug** page in the server dashboard, where administrators can open the year in review at any
+  time, with their own playtime or a made-up year from the library's titles.
+
+### Changed
+- Through January, playtime is kept for all of the year before instead of the last twelve months.
+
 ## [1.7.0] - 2026-11-30
 
 ### Changed

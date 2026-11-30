@@ -96,7 +96,7 @@ const runtime = (item: BaseItemDto | undefined) => (item?.RunTimeTicks ?? 0) / 1
  * first play is done at 80% of the title, the next at 180%, and so on, so that the credits of one
  * play don't count towards the next. Plays seen through in one sitting always count.
  */
-function playsByDay(playtime: Playtime, items: Map<string, BaseItemDto>): Map<string, Map<string, number>> {
+export function playsByDay(playtime: Playtime, items: Map<string, BaseItemDto>): Map<string, Map<string, number>> {
   const result = new Map<string, Map<string, number>>();
   const soFar = new Map<string, { covered: number; plays: number }>();
   for (const day of Object.keys(playtime.days).sort()) {

@@ -122,6 +122,28 @@
       "videoCopy": "Video kopieres",
       "viewAll": "Vis alle"
     },
+    "debug": {
+      "closed": "Stengt til desember",
+      "data": "Spilletid",
+      "dataHint": "De oppdiktede årene bruker titler fra biblioteket ditt. Ingenting lagres.",
+      "description": "Prøv ut det som ellers bare vises til bestemte tider. Bare administratorer ser dette.",
+      "open": "Åpent for {year}",
+      "own": "Din egen",
+      "reset": "Vis invitasjonen igjen",
+      "resetDone": "Invitasjonen vises på hjemmesiden din igjen, i desember og januar",
+      "samples": {
+        "binge": "Oppdiktet: et maraton",
+        "films": "Oppdiktet: bare film",
+        "full": "Oppdiktet: film, serier og musikk",
+        "little": "Oppdiktet: for lite å vise",
+        "noArt": "Oppdiktet: uten bilder",
+        "shows": "Oppdiktet: bare serier"
+      },
+      "show": "Åpne tilbakeblikket",
+      "title": "Feilsøking",
+      "wrappedHint": "Alle ser sitt eget i desember og januar. Her kan du åpne det når som helst.",
+      "year": "År"
+    },
     "devices": {
       "cannotRemoveCurrent": "Du kan ikke fjerne enheten du bruker",
       "deviceCount": {
@@ -299,6 +321,7 @@
       "backups": "Sikkerhetskopier",
       "branding": "Profilering",
       "dashboard": "Kontrollpanel",
+      "debug": "Feilsøking",
       "devices": "Enheter",
       "general": "Generelt",
       "groupManage": "Administrer",
@@ -1787,5 +1810,149 @@
     "signOut": "Logg ut",
     "stats": "Din statistikk",
     "switchTo": "Bytt til {name}"
+  },
+  "wrapped": {
+    "back": "Tilbake",
+    "closed": {
+      "hint": "Det er åpent ut januar.",
+      "title": "Tilbakeblikket åpner 1. desember"
+    },
+    "count": {
+      "episodes": {
+        "one": "{n} episode",
+        "other": "{n} episoder"
+      },
+      "films": {
+        "one": "{n} film",
+        "other": "{n} filmer"
+      },
+      "hours": {
+        "one": "{n} time",
+        "other": "{n} timer"
+      }
+    },
+    "debugOwn": "Test med din egen spilletid",
+    "debugSample": "Test med oppdiktet spilletid",
+    "film": {
+      "detail": {
+        "one": "Sett én gang, {time}",
+        "other": "Sett {count} ganger, {time}"
+      },
+      "lead": "Filmen du brukte mest tid på",
+      "rewatched": {
+        "one": "Du så {name} én gang.",
+        "other": "Du kom tilbake til {name} og så den {count} ganger."
+      }
+    },
+    "genres": {
+      "decade": "{share} av det var fra {decade}-tallet.",
+      "heading": "{name} fikk mest av tiden din"
+    },
+    "habits": {
+      "binge": {
+        "one": "{count} episode av {name} på én dag",
+        "other": "{count} episoder av {name} på én dag"
+      },
+      "bingeDay": "Det var {date}.",
+      "busiest": "Den lengste dagen din var {date}, med {time}.",
+      "streak": {
+        "one": "Du så noe {count} dag på rad.",
+        "other": "Du så noe {count} dager på rad."
+      },
+      "weekday": "Du så mest på en {weekday}",
+      "weekdayLine": "Du så mest på en {weekday}."
+    },
+    "intro": {
+      "heading": "Året {name} trykket på play",
+      "line": "Alt her er det du har spilt i Jellyfied.",
+      "since": "Alt her er det du har spilt i Jellyfied siden {date}, da målingen startet."
+    },
+    "invite": {
+      "open": "Se hva du så mest",
+      "title": "Tilbakeblikket ditt er klart"
+    },
+    "little": {
+      "hint": "Tilbakeblikket krever minst én time med film eller serier spilt i Jellyfied.",
+      "title": "For lite av {year} å se tilbake på"
+    },
+    "music": {
+      "heading": "Og {time} med musikk",
+      "line": {
+        "one": "{n} sang spilt ferdig.",
+        "other": "{n} sanger spilt ferdig."
+      }
+    },
+    "name": "Året i tilbakeblikk",
+    "next": "Neste",
+    "persona": {
+      "allRounder": {
+        "line": "Film den ene kvelden, serie den neste.",
+        "name": "Altseeren"
+      },
+      "binger": {
+        "line": "Når du først begynner, er sesongen så godt som over.",
+        "name": "Maratonseeren"
+      },
+      "explorer": {
+        "line": "Litt av alt, og aldri det samme lenge.",
+        "name": "Oppdageren"
+      },
+      "filmBuff": {
+        "line": "To timer, én historie, og så rulleteksten.",
+        "name": "Filmelskeren"
+      },
+      "lead": "Når vi ser tilbake, er du",
+      "regular": {
+        "line": "Tre uker eller mer uten å hoppe over en dag.",
+        "name": "Stamgjesten"
+      },
+      "rewatcher": {
+        "line": "Du vet hvordan det ender, og ser det likevel.",
+        "name": "Gjenseeren"
+      },
+      "seriesFan": {
+        "line": "Etter to timer har historien så vidt begynt.",
+        "name": "Seriefansen"
+      },
+      "weekender": {
+        "line": "Ukedagene er til å vente. Helgen er til å se.",
+        "name": "Helgeseeren"
+      }
+    },
+    "poster": {
+      "genres": "En fortelling om {names}",
+      "starring": "Med {names} i hovedrollene",
+      "title": "{year} med {name}",
+      "with": "Medvirkende {names}"
+    },
+    "share": {
+      "copied": "Bildet er kopiert",
+      "copy": "Kopier bildet",
+      "failed": "Bildet kunne ikke lages i denne nettleseren.",
+      "heading": "Året ditt som plakat",
+      "hint": "Bildet lages i nettleseren din. Det viser navnet ditt og titlene på det, og går bare dit du sender det.",
+      "save": "Lagre bildet",
+      "share": "Del"
+    },
+    "show": {
+      "detail": {
+        "one": "{n} episode, {time}",
+        "other": "{n} episoder, {time}"
+      },
+      "lead": "Serien du brukte mest tid på"
+    },
+    "slide": "Side {number} av {total}",
+    "time": {
+      "heading": {
+        "one": "Du så på i {n} time",
+        "other": "Du så på i {n} timer"
+      },
+      "line": {
+        "one": "Det var på {count} dag: {films} og {episodes}.",
+        "other": "Det var fordelt på {count} dager: {films} og {episodes}."
+      },
+      "month": "Måneden du så mest, var {month}."
+    },
+    "title": "Tilbakeblikk på {year}"
   }
 }

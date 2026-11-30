@@ -122,6 +122,28 @@
       "videoCopy": "Copia de vídeo",
       "viewAll": "Ver todo"
     },
+    "debug": {
+      "closed": "Cerrado hasta diciembre",
+      "data": "Datos",
+      "dataHint": "Los años inventados usan títulos de tu biblioteca. No se guarda nada.",
+      "description": "Prueba lo que normalmente solo aparece en ciertas fechas. Solo lo ven los administradores.",
+      "open": "Abierto para {year}",
+      "own": "Los tuyos",
+      "reset": "Mostrar la invitación otra vez",
+      "resetDone": "La invitación volverá a aparecer en tu inicio, en diciembre y enero",
+      "samples": {
+        "binge": "Inventados: un maratón",
+        "films": "Inventados: solo películas",
+        "full": "Inventados: películas, series y música",
+        "little": "Inventados: demasiado poco",
+        "noArt": "Inventados: sin imágenes",
+        "shows": "Inventados: solo series"
+      },
+      "show": "Abrir el resumen",
+      "title": "Depuración",
+      "wrappedHint": "Cada persona ve el suyo en diciembre y enero. Aquí puedes abrirlo en cualquier momento.",
+      "year": "Año"
+    },
     "devices": {
       "cannotRemoveCurrent": "No puedes quitar el dispositivo que estás usando",
       "deviceCount": {
@@ -299,6 +321,7 @@
       "backups": "Copias de seguridad",
       "branding": "Personalización",
       "dashboard": "Panel",
+      "debug": "Depuración",
       "devices": "Dispositivos",
       "general": "General",
       "groupManage": "Gestionar",
@@ -1787,5 +1810,149 @@
     "signOut": "Cerrar sesión",
     "stats": "Tus estadísticas",
     "switchTo": "Cambiar a {name}"
+  },
+  "wrapped": {
+    "back": "Atrás",
+    "closed": {
+      "hint": "Estará disponible hasta finales de enero.",
+      "title": "Tu resumen del año se abre el 1 de diciembre"
+    },
+    "count": {
+      "episodes": {
+        "one": "{n} episodio",
+        "other": "{n} episodios"
+      },
+      "films": {
+        "one": "{n} película",
+        "other": "{n} películas"
+      },
+      "hours": {
+        "one": "{n} hora",
+        "other": "{n} horas"
+      }
+    },
+    "debugOwn": "Prueba con tus propios datos",
+    "debugSample": "Prueba con datos inventados",
+    "film": {
+      "detail": {
+        "one": "Vista una vez, {time}",
+        "other": "Vista {count} veces, {time}"
+      },
+      "lead": "La película a la que dedicaste más tiempo",
+      "rewatched": {
+        "one": "Viste {name} una vez.",
+        "other": "Volviste a {name} y la viste {count} veces."
+      }
+    },
+    "genres": {
+      "decade": "El {share} era de la década de {decade}.",
+      "heading": "{name} se llevó la mayor parte de tu tiempo"
+    },
+    "habits": {
+      "binge": {
+        "one": "{count} episodio de {name} en un día",
+        "other": "{count} episodios de {name} en un día"
+      },
+      "bingeDay": "Fue el {date}.",
+      "busiest": "Tu día más largo fue el {date}, con {time}.",
+      "streak": {
+        "one": "Viste algo {count} día seguido.",
+        "other": "Viste algo {count} días seguidos."
+      },
+      "weekday": "El día que más viste fue el {weekday}",
+      "weekdayLine": "El día que más viste fue el {weekday}."
+    },
+    "intro": {
+      "heading": "El año en que {name} le dio al play",
+      "line": "Todo esto es lo que has reproducido en Jellyfied.",
+      "since": "Todo esto es lo que has reproducido en Jellyfied desde el {date}, cuando empezó a medirse."
+    },
+    "invite": {
+      "open": "Mira lo que más has visto",
+      "title": "Tu resumen del año está listo"
+    },
+    "little": {
+      "hint": "El resumen necesita al menos una hora de películas o series reproducidas en Jellyfied.",
+      "title": "No hay suficiente de {year} para un resumen"
+    },
+    "music": {
+      "heading": "Y {time} de música",
+      "line": {
+        "one": "{n} canción completa.",
+        "other": "{n} canciones completas."
+      }
+    },
+    "name": "Tu año en resumen",
+    "next": "Siguiente",
+    "persona": {
+      "allRounder": {
+        "line": "Una noche película, la siguiente serie.",
+        "name": "Todoterreno"
+      },
+      "binger": {
+        "line": "Cuando empiezas, la temporada ya está casi terminada.",
+        "name": "Maratón en persona"
+      },
+      "explorer": {
+        "line": "Un poco de todo y nunca mucho de lo mismo.",
+        "name": "Espíritu explorador"
+      },
+      "filmBuff": {
+        "line": "Dos horas, una historia y los créditos.",
+        "name": "Cinefilia pura"
+      },
+      "lead": "Mirando atrás, eres",
+      "regular": {
+        "line": "Tres semanas o más sin faltar un solo día.",
+        "name": "Público fiel"
+      },
+      "rewatcher": {
+        "line": "Sabes cómo acaba y la ves igualmente.",
+        "name": "Fan de repetir"
+      },
+      "seriesFan": {
+        "line": "A las dos horas, una historia apenas empieza.",
+        "name": "Fan de las series"
+      },
+      "weekender": {
+        "line": "Entre semana esperas. El fin de semana miras.",
+        "name": "Cine de fin de semana"
+      }
+    },
+    "poster": {
+      "genres": "Una historia de {names}",
+      "starring": "Protagonizado por {names}",
+      "title": "El {year} de {name}",
+      "with": "Con {names}"
+    },
+    "share": {
+      "copied": "Imagen copiada",
+      "copy": "Copiar imagen",
+      "failed": "No se pudo crear la imagen en este navegador.",
+      "heading": "Tu año, en un póster",
+      "hint": "La imagen se crea en tu navegador. Muestra tu nombre y los títulos, y solo llega a donde la envíes.",
+      "save": "Guardar imagen",
+      "share": "Compartir"
+    },
+    "show": {
+      "detail": {
+        "one": "{n} episodio, {time}",
+        "other": "{n} episodios, {time}"
+      },
+      "lead": "La serie a la que dedicaste más tiempo"
+    },
+    "slide": "Página {number} de {total}",
+    "time": {
+      "heading": {
+        "one": "Has visto {n} hora",
+        "other": "Has visto {n} horas"
+      },
+      "line": {
+        "one": "Fue en {count} día: {films} y {episodes}.",
+        "other": "Fue en {count} días: {films} y {episodes}."
+      },
+      "month": "Tu mes más intenso fue {month}."
+    },
+    "title": "Resumen de {year}"
   }
 }

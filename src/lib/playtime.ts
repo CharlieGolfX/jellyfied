@@ -85,9 +85,12 @@ export function oldestKept(now = new Date()): string {
   return dayOf(d);
 }
 
-/** Drops the days more than a year old. Changes and returns `playtime`. */
+/**
+ * Drops the days more than a year old. Through January all of the year before is kept, for its year
+ * in review. Changes and returns `playtime`.
+ */
 export function prunePlaytime(playtime: Playtime, now = new Date()): Playtime {
-  const keep = oldestKept(now);
+  const keep = now.getMonth() === 0 ? `${now.getFullYear() - 1}-01-01` : oldestKept(now);
   for (const day of Object.keys(playtime.days)) if (day < keep) delete playtime.days[day];
   if (playtime.since && playtime.since < keep) playtime.since = keep;
   const cutoff = now.getTime() - APPLIED_FOR;
@@ -281,6 +284,11 @@ export function backfillPlays(api: JellyfinApi, userId: string, plays: Map<strin
     );
     return true;
   });
+}
+
+/** The account's copy as it is, for a quick look: nothing is saved and nothing still waiting here is counted. */
+export async function readPlaytime(api: JellyfinApi, userId: string): Promise<Playtime> {
+  return (await readServer(api, userId)).playtime;
 }
 
 /** A setting kept with the playtime (see syncPlaytime's `extra`). */

@@ -5,6 +5,7 @@ import { useLatest, useNextUp, useResume, useUserViews } from '@/api/queries';
 import type { BaseItemDto } from '@/api/types';
 import { FeaturedBanner } from '@/components/media/FeaturedBanner';
 import { Hub } from '@/components/media/Hub';
+import { WrappedInvite } from '@/components/media/WrappedInvite';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Form';
 import { Modal } from '@/components/ui/Modal';
@@ -192,6 +193,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-9 py-6 sm:py-8">
+      <WrappedInvite />
       {layout.banner && <FeaturedBanner />}
       {rows.filter((r) => !r.hidden).map((r) => render(r.id))}
       <div className="flex justify-center pt-2">

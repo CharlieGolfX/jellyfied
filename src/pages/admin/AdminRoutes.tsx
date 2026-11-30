@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   Activity,
+  Bug,
   CalendarClock,
   DatabaseBackup,
   FileText,
@@ -26,6 +27,7 @@ import ApiKeysPage from './ApiKeys';
 import BackupsPage from './Backups';
 import BrandingPage from './Branding';
 import DashboardPage from './Dashboard';
+import DebugPage from './Debug';
 import DevicesPage from './Devices';
 import GeneralPage from './General';
 import LibrariesPage from './Libraries';
@@ -97,6 +99,7 @@ const NAV: { to: string; label: string; icon: ReactNode; end?: boolean; group: s
   },
   { to: '/admin/apikeys', label: t('admin.nav.apiKeys'), icon: <KeyRound size={18} />, group: t('admin.nav.groupManage') },
   { to: '/admin/logs', label: t('admin.nav.logs'), icon: <FileText size={18} />, group: t('admin.nav.groupManage') },
+  { to: '/admin/debug', label: t('admin.nav.debug'), icon: <Bug size={18} />, group: t('admin.nav.debug') },
 ];
 
 function AdminNav() {
@@ -165,6 +168,7 @@ export default function AdminRoutes() {
           <Route path="plugins" element={<PluginsPage />} />
           <Route path="apikeys" element={<ApiKeysPage />} />
           <Route path="logs" element={<LogsPage />} />
+          <Route path="debug" element={<DebugPage />} />
           <Route path="*" element={<EmptyState title={t('admin.nav.pageNotFound')} />} />
         </Routes>
       </div>

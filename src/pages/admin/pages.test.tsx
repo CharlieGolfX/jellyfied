@@ -95,6 +95,7 @@ describe('the server dashboard', () => {
     ['/admin/plugins', 'Mock Plugin'],
     ['/admin/apikeys', 'Mock key'],
     ['/admin/logs', 'log_20260115.log'],
+    ['/admin/debug', 'Year in review'],
   ];
 
   it.each(pages)('%s renders', async (path, shows) => {

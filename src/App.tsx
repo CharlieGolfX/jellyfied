@@ -25,6 +25,7 @@ const SearchPage = lazy(() => import('@/pages/Search'));
 const FavoritesPage = lazy(() => import('@/pages/Favorites'));
 const SettingsPage = lazy(() => import('@/pages/Settings'));
 const StatsPage = lazy(() => import('@/pages/Stats'));
+const WrappedPage = lazy(() => import('@/pages/wrapped/WrappedPage'));
 const AdminRoutes = lazy(() => import('@/pages/admin/AdminRoutes'));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -99,6 +100,16 @@ export default function App() {
           element={
             <RequireAuth>
               <PlayRoute />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/wrapped"
+          element={
+            <RequireAuth>
+              <Lazy>
+                <WrappedPage />
+              </Lazy>
             </RequireAuth>
           }
         />

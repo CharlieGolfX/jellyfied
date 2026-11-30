@@ -1,4 +1,4 @@
-import { ChartColumn, LayoutDashboard, Lock, LogOut, Scale, Settings, User, UserPlus, Users } from 'lucide-react';
+import { ChartColumn, Clapperboard, LayoutDashboard, Lock, LogOut, Scale, Settings, User, UserPlus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { hasPin } from '@/auth/accountPin';
 import { useApi, useAuth, useCurrentUser, useSession } from '@/auth/AuthProvider';
@@ -8,6 +8,7 @@ import { Img } from '@/components/ui/States';
 import { APP_NAME, APP_VERSION } from '@/config';
 import { t } from '@/i18n';
 import { appPath } from '@/lib/basePath';
+import { wrappedYear } from '@/lib/wrappedSeason';
 
 export function Avatar({ userId, tag, name, size = 32 }: { userId: string; tag?: string | null; name?: string; size?: number }) {
   const api = useApi();
@@ -43,6 +44,7 @@ export function UserMenu() {
           { header: true, label: `${user?.Name ?? session.userName} · ${session.serverName}` },
           { label: t('userMenu.accountSettings'), icon: <Settings size={16} />, onSelect: () => navigate('/settings') },
           { label: t('userMenu.stats'), icon: <ChartColumn size={16} />, onSelect: () => navigate('/stats') },
+          ...(wrappedYear() ? [{ label: t('wrapped.name'), icon: <Clapperboard size={16} />, onSelect: () => navigate('/wrapped') }] : []),
           ...(isAdmin
             ? [{ label: t('nav.serverDashboard'), icon: <LayoutDashboard size={16} />, onSelect: () => navigate('/admin') }]
             : []),

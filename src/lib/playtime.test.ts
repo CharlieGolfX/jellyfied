@@ -155,5 +155,9 @@ describe('playtime', () => {
     prunePlaytime(playtime, new Date(2026, 9, 21));
     expect(Object.keys(playtime.days)).toEqual(['2025-10-22', '2026-10-21']);
     expect(playtime.since).toBe('2025-10-22');
+    // In January, the whole year before is kept for its year in review.
+    const january: Playtime = { version: 2, days: { '2025-12-31': { v: 1, a: 0 }, '2026-01-01': { v: 2, a: 0 } } };
+    expect(Object.keys(prunePlaytime(january, new Date(2027, 0, 31)).days)).toEqual(['2026-01-01']);
+    expect(Object.keys(prunePlaytime(january, new Date(2027, 1, 1)).days)).toEqual([]);
   });
 });
