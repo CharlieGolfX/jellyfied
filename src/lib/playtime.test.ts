@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JellyfinApi } from '@/api/client';
 import {
+  backfillPlays,
   hasPendingPlaytime,
   oldestKept,
   playedThrough,
@@ -45,10 +46,10 @@ describe('playtime', () => {
   });
 
   it("adds what was played to the account's copy, per day, and keeps nothing pending afterwards", async () => {
-    recordPlaytime('u1', 'film-a', 'video', 120, day);
-    recordPlaytime('u1', 'film-a', 'video', 30, day);
+    recordPlaytime('u1', 'film-a', 'video', 120, 120, day);
+    recordPlaytime('u1', 'film-a', 'video', 30, 30, day);
     recordPlayedThrough('u1', 'film-a', 'video', day);
-    recordPlaytime('u1', 'song-1', 'audio', 200, day);
+    recordPlaytime('u1', 'song-1', 'audio', 200, 200, day);
     recordPlayedThrough('u1', 'song-1', 'audio', day);
     const server = fakeServer({
       playtime: JSON.stringify({ version: 2, days: { '2026-10-20': { v: 60, a: 0, i: { 'film-b': [60, 1] } } }, since: '2026-10-20' }),
@@ -57,7 +58,7 @@ describe('playtime', () => {
     const total = await syncPlaytime(server.api, 'u1');
     expect(total.days).toEqual({
       '2026-10-20': { v: 60, a: 0, i: { 'film-b': [60, 1] } },
-      '2026-10-21': { v: 150, a: 200, ap: 1, i: { 'film-a': [150, 1] } },
+      '2026-10-21': { v: 150, a: 200, ap: 1, i: { 'film-a': [150, 1, 150] } },
     });
     expect(total.since).toBe('2026-10-20');
     expect(stripApplied(server.stored().playtime)).toEqual(total);
@@ -71,7 +72,7 @@ describe('playtime', () => {
   it('lets the batch go once a later read still shows it, and sends it again when another device overwrote it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     const server = fakeServer();
-    recordPlaytime('u1', 'film-a', 'video', 100, day);
+    recordPlaytime('u1', 'film-a', 'video', 100, 100, day);
     await syncPlaytime(server.api, 'u1');
     expect(hasPendingPlaytime('u1')).toBe(true);
 
@@ -82,7 +83,7 @@ describe('playtime', () => {
     expect(hasPendingPlaytime('u1')).toBe(true);
 
     // Played some more meanwhile: the old batch goes first, again, and is not counted twice.
-    recordPlaytime('u1', 'film-a', 'video', 7, day);
+    recordPlaytime('u1', 'film-a', 'video', 7, 7, day);
     let total = await syncPlaytime(server.api, 'u1');
     expect(stripApplied(server.stored().playtime).days['2026-10-21'].v).toBe(105);
     expect(total.days['2026-10-21'].v).toBe(112);
@@ -98,7 +99,7 @@ describe('playtime', () => {
   });
 
   it('keeps what was played for the next time when saving fails', async () => {
-    recordPlaytime('u1', 'film-a', 'video', 90, day);
+    recordPlaytime('u1', 'film-a', 'video', 90, 90, day);
     const api = { getInBackground: vi.fn().mockRejectedValue(new Error('offline')) } as unknown as JellyfinApi;
     await expect(syncPlaytime(api, 'u1')).rejects.toThrow();
     expect(hasPendingPlaytime('u1')).toBe(true);
@@ -117,6 +118,29 @@ describe('playtime', () => {
     });
     const total = await syncPlaytime(server.api, 'u1');
     expect(total).toEqual({ version: 2, since: '2026-10-21', days: { '2026-10-21': { v: 300, a: 60, ap: 2, i: { 'film-a': [300, 1] } } } });
+  });
+
+  it('keeps how much of a title went by, also next to time from before that was kept', async () => {
+    const server = fakeServer({
+      playtime: JSON.stringify({ version: 2, days: { '2026-10-21': { v: 100, a: 0, i: { 'film-a': [100, 0] } } } }),
+    });
+    recordPlaytime('u1', 'film-a', 'video', 50, 100, day);
+    const total = await syncPlaytime(server.api, 'u1');
+    expect(total.days['2026-10-21']).toEqual({ v: 150, a: 0, i: { 'film-a': [150, 0, 200] } });
+  });
+
+  it('counts missed plays once per account', async () => {
+    const server = fakeServer({
+      playtime: JSON.stringify({ version: 2, days: { '2026-10-21': { v: 50, a: 0, i: { 'film-a': [50, 0] } } } }),
+      compare: 'on',
+    });
+    const missed = new Map([['film-a', '2026-10-21']]);
+    expect(await backfillPlays(server.api, 'u1', missed)).toBe(true);
+    expect(await backfillPlays(server.api, 'u1', missed)).toBe(false);
+    const total = await syncPlaytime(server.api, 'u1');
+    expect(total.days['2026-10-21'].i).toEqual({ 'film-a': [50, 1] });
+    expect(total.backfilled).toBe(true);
+    expect(server.stored().compare).toBe('on');
   });
 
   it('keeps exactly the last twelve months, 366 days across a 29 February', () => {

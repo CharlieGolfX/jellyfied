@@ -1721,7 +1721,7 @@
       "other": "Episodios · {count} series"
     },
     "films": "Películas vistas",
-    "howCounted": "Tiempo realmente reproducido en Jellyfied con esta cuenta, en cualquier navegador, durante los últimos doce meses. Marcar algo como visto no cuenta, ni tampoco reproducir en otras aplicaciones de Jellyfin. Una película o un episodio cuenta como visto cuando se ha reproducido la mayor parte, y una canción cuando se ha reproducido la mitad (o cuatro minutos).",
+    "howCounted": "Tiempo realmente reproducido en Jellyfied con esta cuenta, en cualquier navegador, durante los últimos doce meses. Marcar algo como visto no cuenta, ni tampoco reproducir en otras aplicaciones de Jellyfin. Una película o un episodio cuenta como visto cuando se ha reproducido la mayor parte, de una vez o en varias, y una canción cuando se ha reproducido la mitad (o cuatro minutos).",
     "musicListened": {
       "one": "Música · {count} canción",
       "other": "Música · {count} canciones"

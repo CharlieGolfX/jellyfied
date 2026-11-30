@@ -1,5 +1,5 @@
 import type { BaseItemDto } from '@/api/types';
-import { dayOf, oldestKept, parseDay, type Playtime } from './playtime';
+import { dayOf, oldestKept, parseDay, PLAYED_SHARE, type Playtime } from './playtime';
 
 /**
  * Viewing and listening statistics from the time Jellyfied measured playing (see playtime.ts),
@@ -39,7 +39,7 @@ export interface WatchStats {
   seconds: number;
   /** Seconds of music played. */
   musicSeconds: number;
-  /** Films and episodes played through at least once. */
+  /** Films and episodes played through at least once, in one sitting or several. */
   films: number;
   episodes: number;
   /** Shows with at least one episode played through. */
@@ -89,6 +89,62 @@ function buckets(range: Range, first: Date, now: Date): { unit: WatchStats['buck
   return { unit: 'week', list, index: (day) => Math.round((weekStart(day).getTime() - firstWeek.getTime()) / (7 * 86_400_000)) };
 }
 
+const runtime = (item: BaseItemDto | undefined) => (item?.RunTimeTicks ?? 0) / 10_000_000;
+
+/**
+ * How often each video was played through, by the day it was. Sittings add up, from any day: the
+ * first play is done at 80% of the title, the next at 180%, and so on, so that the credits of one
+ * play don't count towards the next. Plays seen through in one sitting always count.
+ */
+function playsByDay(playtime: Playtime, items: Map<string, BaseItemDto>): Map<string, Map<string, number>> {
+  const result = new Map<string, Map<string, number>>();
+  const soFar = new Map<string, { covered: number; plays: number }>();
+  for (const day of Object.keys(playtime.days).sort()) {
+    for (const [id, [s, n, c]] of Object.entries(playtime.days[day].i ?? {})) {
+      const total = soFar.get(id) ?? { covered: 0, plays: 0 };
+      soFar.set(id, total);
+      const length = runtime(items.get(id));
+      total.covered += c ?? s;
+      const added = total.covered - length * (total.plays + PLAYED_SHARE);
+      const byCoverage = length > 0 && added >= 0 ? total.plays + 1 + Math.floor(added / length) : 0;
+      const now = Math.max(total.plays + n, byCoverage);
+      if (now === total.plays) continue;
+      const days = result.get(id) ?? new Map<string, number>();
+      result.set(id, days.set(day, now - total.plays));
+      total.plays = now;
+    }
+  }
+  return result;
+}
+
+/** The least of a title that can have been measured for a play at the player's highest speed, 2×. */
+const MISSED_SHARE = PLAYED_SHARE / 2;
+
+/**
+ * The videos that were probably played through but not counted, with the day they were last played.
+ * Before coverage was kept, time at higher speeds was held against the title's full length. They
+ * are the ones Jellyfin has as watched, of which at least as much was measured as double speed leaves.
+ */
+export function missedPlays(playtime: Playtime, items: Map<string, BaseItemDto>): Map<string, string> {
+  const plays = playsByDay(playtime, items);
+  const measured = new Map<string, number>();
+  const last = new Map<string, string>();
+  for (const day of Object.keys(playtime.days).sort()) {
+    for (const [id, [s, , c]] of Object.entries(playtime.days[day].i ?? {})) {
+      if (c != null || plays.has(id)) continue;
+      measured.set(id, (measured.get(id) ?? 0) + s);
+      last.set(id, day);
+    }
+  }
+  return new Map(
+    [...last].filter(([id]) => {
+      const item = items.get(id);
+      const length = runtime(item);
+      return length > 0 && item?.UserData?.Played === true && measured.get(id)! >= length * MISSED_SHARE;
+    }),
+  );
+}
+
 /**
  * `items` are the played videos' details (type, genres, show), looked up by id; `seriesGenres`
  * the genres of the shows the episodes belong to (episodes rarely have their own).
@@ -108,6 +164,7 @@ export function watchStats(
   let seconds = 0;
   let musicSeconds = 0;
   let songPlays = 0;
+  const plays = playsByDay(playtime, items);
   const perItem = new Map<string, DayTotals>();
   for (const [day, t] of Object.entries(playtime.days)) {
     if (day < from || day > to) continue;
@@ -116,10 +173,10 @@ export function watchStats(
     songPlays += t.ap ?? 0;
     const i = chart.index(parseDay(day));
     if (i >= 0 && i < chart.list.length) chart.list[i].seconds += t.v + t.a;
-    for (const [id, [s, n]] of Object.entries(t.i ?? {})) {
+    for (const [id, [s]] of Object.entries(t.i ?? {})) {
       const total = perItem.get(id) ?? { s: 0, n: 0 };
       total.s += s;
-      total.n += n;
+      total.n += plays.get(id)?.get(day) ?? 0;
       perItem.set(id, total);
     }
   }

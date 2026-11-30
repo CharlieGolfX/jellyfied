@@ -2,8 +2,8 @@ import type { JellyfinApi } from '@/api/client';
 import { ApiError } from '@/api/client';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { appPath } from './basePath';
-import { readPlaytimeSetting, syncPlaytime, type Playtime } from './playtime';
-import { RANGES, summarize, watchStats, type Range, type StatsSummary } from './watchStats';
+import { backfillPlays, readPlaytimeSetting, syncPlaytime, type Playtime } from './playtime';
+import { missedPlays, RANGES, summarize, watchStats, type Range, type StatsSummary } from './watchStats';
 import { readString, writeString } from '@/lib/storage';
 
 /**
@@ -56,7 +56,7 @@ export interface StatsSource {
 
 export async function loadStatsSource(api: JellyfinApi, userId: string, signal?: AbortSignal): Promise<StatsSource> {
   // Saving this browser's latest first, so what was just played is in.
-  const playtime = await syncPlaytime(api, userId);
+  let playtime = await syncPlaytime(api, userId);
   const ids = [...new Set(Object.values(playtime.days).flatMap((d) => Object.keys(d.i ?? {})))];
   const items: BaseItemDto[] = [];
   for (let i = 0; i < ids.length; i += 100) {
@@ -64,6 +64,16 @@ export async function loadStatsSource(api: JellyfinApi, userId: string, signal?:
     items.push(
       ...(await api.get<ItemsResult>('/Items', { userId, ids: chunk.join(','), fields: 'Genres', enableImages: false }, signal)).Items,
     );
+  }
+  const byId = new Map(items.map((i) => [i.Id, i]));
+  if (!playtime.backfilled && Object.values(playtime.days).some((d) => Object.values(d.i ?? {}).some((i) => i[2] == null))) {
+    // Once per account. Should it fail, the next visit tries again.
+    try {
+      await backfillPlays(api, userId, missedPlays(playtime, byId));
+      playtime = await syncPlaytime(api, userId);
+    } catch {
+      /* the stats are fine without */
+    }
   }
   const seriesIds = [...new Set(items.map((i) => i.SeriesId).filter((id): id is string => Boolean(id)))];
   const series: BaseItemDto[] = [];
@@ -75,7 +85,7 @@ export async function loadStatsSource(api: JellyfinApi, userId: string, signal?:
   }
   return {
     playtime,
-    items: new Map(items.map((i) => [i.Id, i])),
+    items: byId,
     seriesGenres: new Map(series.map((s) => [s.Id, s.Genres ?? []])),
   };
 }

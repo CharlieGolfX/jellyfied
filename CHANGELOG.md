@@ -35,6 +35,10 @@ shown in the account menu and on the login screen.
   home layout, language and remembered audio and subtitle choices over into their account. Each
   person's are kept apart, and come back when they sign in again.
 - Play time is no longer lost when two devices save it at the same moment.
+- Your stats count films and episodes played faster than normal speed as watched. At 1.5× or 2× they
+  added to the time watched but never to the films and episodes. A film or episode watched in several
+  sittings now counts too. Those missed so far are counted once, where Jellyfin has them as watched
+  and enough of them was measured.
 - A request turned away by something in front of Jellyfin no longer signs you out and forgets the
   account and its PIN. The server is asked first. When it really has ended the sign-in, the account
   stays on "Who's watching?" and asks for its password.

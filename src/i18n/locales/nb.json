@@ -1721,7 +1721,7 @@
       "other": "Episoder · {count} serier"
     },
     "films": "Filmer sett",
-    "howCounted": "Tid som faktisk er spilt i Jellyfied med denne kontoen, i alle nettlesere, de siste tolv månedene. Å merke noe som sett teller ikke, og heller ikke avspilling i andre Jellyfin-apper. En film eller episode teller som sett når mesteparten er spilt, en sang når halvparten (eller fire minutter) er spilt.",
+    "howCounted": "Tid som faktisk er spilt i Jellyfied med denne kontoen, i alle nettlesere, de siste tolv månedene. Å merke noe som sett teller ikke, og heller ikke avspilling i andre Jellyfin-apper. En film eller episode teller som sett når mesteparten er spilt, i én eller flere omganger, en sang når halvparten (eller fire minutter) er spilt.",
     "musicListened": {
       "one": "Musikk · {count} sang",
       "other": "Musikk · {count} sanger"

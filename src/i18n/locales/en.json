@@ -1721,7 +1721,7 @@
       "other": "Episodes · {count} shows"
     },
     "films": "Films watched",
-    "howCounted": "Time actually played in Jellyfied with this account, in any browser, over the last twelve months. Marking something as watched doesn't count, and nor does playing in other Jellyfin apps. A film or episode counts as watched once most of it has played, a song once half of it (or four minutes) has.",
+    "howCounted": "Time actually played in Jellyfied with this account, in any browser, over the last twelve months. Marking something as watched doesn't count, and nor does playing in other Jellyfin apps. A film or episode counts as watched once most of it has played, in one sitting or several, a song once half of it (or four minutes) has.",
     "musicListened": {
       "one": "Music · {count} song",
       "other": "Music · {count} songs"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BaseItemDto } from '@/api/types';
 import type { Playtime } from './playtime';
-import { rangeStart, summarize, watchStats } from './watchStats';
+import { missedPlays, rangeStart, summarize, watchStats } from './watchStats';
 
 const item = (fields: Partial<BaseItemDto>) => ({ Type: 'Movie', ...fields }) as BaseItemDto;
 const now = new Date(2026, 9, 21, 12); // a Wednesday
@@ -67,5 +67,48 @@ describe('watchStats', () => {
     const summary = summarize(watchStats(playtime, items, series, '30d', now));
     expect(summary).toEqual({ video: 5400, music: 600, films: 1, episodes: 1, songs: 2, genres: { Drama: 3600, Comedy: 1800 } });
     expect(JSON.stringify(summary)).not.toContain('Film');
+  });
+
+  describe('plays', () => {
+    const hour = 36_000_000_000;
+    const film = (fields: Partial<BaseItemDto> = {}) => new Map([['f', item({ Id: 'f', RunTimeTicks: hour, ...fields })]]);
+    const days = (...list: [string, number, number, number?][]): Playtime => ({
+      version: 2,
+      days: Object.fromEntries(list.map(([day, s, n, c]) => [day, { v: s, a: 0, i: { f: c == null ? [s, n] : [s, n, c] } }])),
+    });
+    const year = (p: Playtime) => {
+      const stats = watchStats(p, film(), new Map(), '12m', now);
+      return [stats.films, stats.rewatched[0]?.plays ?? stats.films];
+    };
+
+    it('adds sittings up, at any speed', () => {
+      expect(year(days(['2026-10-01', 1800, 0, 1800], ['2026-10-02', 900, 0, 1200]))).toEqual([1, 1]);
+      expect(year(days(['2026-10-01', 1800, 0, 1800], ['2026-10-02', 900, 0, 900]))).toEqual([0, 0]);
+    });
+
+    it('counts the play on the day it was completed', () => {
+      const p = days(['2026-09-01', 1800, 0, 1800], ['2026-10-20', 1800, 0, 1800]);
+      expect(watchStats(p, film(), new Map(), '7d', now).films).toBe(1);
+      const before = days(['2026-09-01', 3600, 1, 3600], ['2026-10-20', 600, 0, 600]);
+      expect(watchStats(before, film(), new Map(), '7d', now).films).toBe(0);
+    });
+
+    it('counts each play once', () => {
+      // One whole play leaves its credits over; they don't make up the next one.
+      expect(year(days(['2026-10-01', 3600, 1, 3600], ['2026-10-02', 2160, 0, 2160]))).toEqual([1, 1]);
+      expect(year(days(['2026-10-01', 2880, 1, 2880], ['2026-10-02', 2880, 1, 2880], ['2026-10-03', 720, 0, 720]))).toEqual([1, 2]);
+      expect(year(days(['2026-10-01', 7200, 0, 7200]))).toEqual([1, 2]);
+    });
+
+    it('finds plays that were missed before coverage was kept', () => {
+      const watched = film({ UserData: { Played: true } as BaseItemDto['UserData'] });
+      const half = days(['2026-10-01', 1000, 0], ['2026-10-02', 800, 0]);
+      expect([...missedPlays(half, watched)]).toEqual([['f', '2026-10-02']]);
+      expect(missedPlays(half, film()).size).toBe(0);
+      expect(missedPlays(days(['2026-10-01', 1000, 0]), watched).size).toBe(0);
+      expect(missedPlays(days(['2026-10-01', 1800, 1]), watched).size).toBe(0);
+      expect(missedPlays(days(['2026-10-01', 1800, 0, 1800]), watched).size).toBe(0);
+      expect(missedPlays(days(['2026-10-01', 3000, 0]), watched).size).toBe(0);
+    });
   });
 });

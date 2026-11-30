@@ -23,8 +23,12 @@ import { readJson, readString, writeString } from '@/lib/storage';
 
 export type MediaKind = 'video' | 'audio';
 
-/** A video played on a day: [seconds played, times played through]. */
-export type DayItem = [number, number];
+/**
+ * A video played on a day: [seconds it took, times played through in one sitting, seconds of the
+ * title that went by]. At double speed the first is half the last. The last is missing from what
+ * was measured before it was kept.
+ */
+export type DayItem = [number, number, number?];
 
 export interface PlaytimeDay {
   /** Seconds of video. */
@@ -45,6 +49,8 @@ export interface Playtime {
   since?: string;
   /** The batches added in the last days, by id, with when (ms). */
   applied?: Record<string, number>;
+  /** Whether what was played before coverage was kept has been counted (see backfillPlays). */
+  backfilled?: boolean;
 }
 
 const PREFS_ID = 'jellyfied-playtime';
@@ -97,11 +103,14 @@ export function mergePlaytime(base: Playtime, extra: Playtime): Playtime {
     d.v += t.v;
     d.a += t.a;
     if (t.ap) d.ap = (d.ap ?? 0) + t.ap;
-    for (const [id, [s, n]] of Object.entries(t.i ?? {})) {
+    for (const [id, extraItem] of Object.entries(t.i ?? {})) {
       const items = (d.i ??= {});
-      const item = (items[id] ??= [0, 0]);
-      item[0] += s;
-      item[1] += n;
+      const [s, n] = items[id] ?? [0, 0];
+      const merged: DayItem = [s + extraItem[0], n + extraItem[1]];
+      if (extraItem[2] != null || items[id]?.[2] != null) {
+        merged[2] = (items[id]?.[2] ?? s) + (extraItem[2] ?? extraItem[0]);
+      }
+      items[id] = merged;
     }
   }
   if (extra.since && (!base.since || extra.since < base.since)) base.since = extra.since;
@@ -160,10 +169,10 @@ function writeBatch(userId: string, batch: Batch | null) {
 
 const isEmpty = (p: Playtime) => !Object.keys(p.days).length;
 
-/** Adds seconds played of a title, today. */
-export function recordPlaytime(userId: string, itemId: string, kind: MediaKind, seconds: number, now = new Date()) {
+/** Adds seconds played of a title, today: the time it took, and how much of the title went by (more at higher speed). */
+export function recordPlaytime(userId: string, itemId: string, kind: MediaKind, seconds: number, covered: number, now = new Date()) {
   if (!(seconds > 0)) return;
-  const day: PlaytimeDay = kind === 'video' ? { v: seconds, a: 0, i: { [itemId]: [seconds, 0] } } : { v: 0, a: seconds };
+  const day: PlaytimeDay = kind === 'video' ? { v: seconds, a: 0, i: { [itemId]: [seconds, 0, covered] } } : { v: 0, a: seconds };
   const pending = readPending(userId);
   mergePlaytime(pending, { version: 2, days: { [dayOf(now)]: day }, since: dayOf(now) });
   writePending(userId, pending);
@@ -251,17 +260,44 @@ export async function confirmBatch(api: JellyfinApi, userId: string, id: string)
   if (playtime.applied?.[id] && readBatch(userId)?.id === id) writeBatch(userId, null);
 }
 
+/**
+ * Once per account: counts titles as played through that were measured before coverage was kept
+ * (see watchStats.ts's missedPlays), each on the day given. Returns whether it was done now, which
+ * it isn't where another browser did it already.
+ */
+export function backfillPlays(api: JellyfinApi, userId: string, plays: Map<string, string>): Promise<boolean> {
+  return exclusively(async () => {
+    const { dto, playtime } = await readServer(api, userId);
+    if (playtime.backfilled) return false;
+    for (const [id, day] of plays) {
+      const item = playtime.days[day]?.i?.[id];
+      if (item) item[1] += 1;
+    }
+    playtime.backfilled = true;
+    await api.post(
+      `/DisplayPreferences/${PREFS_ID}`,
+      { ...dto, CustomPrefs: { ...dto.CustomPrefs, [FIELD]: JSON.stringify(playtime) } },
+      { userId, client: CLIENT },
+    );
+    return true;
+  });
+}
+
 /** A setting kept with the playtime (see syncPlaytime's `extra`). */
 export async function readPlaytimeSetting(api: JellyfinApi, userId: string, key: string): Promise<string | null> {
   return (await readServer(api, userId)).dto.CustomPrefs?.[key] ?? null;
 }
 
+/** How much of a video counts as having played it. */
+export const PLAYED_SHARE = 0.8;
+
 /**
  * Whether a session has played enough of a title to count it as played: most of a video, and
- * half a song or four minutes of it, as music services count a play.
+ * half a song or four minutes of it, as music services count a play. `covered` is seconds of the
+ * title, not the time they took: at double speed a title takes half its length.
  */
-export function playedThrough(kind: MediaKind, secondsPlayed: number, duration: number): boolean {
+export function playedThrough(kind: MediaKind, covered: number, duration: number): boolean {
   if (!(duration > 0)) return false;
-  if (kind === 'audio') return secondsPlayed >= Math.min(duration / 2, 240);
-  return secondsPlayed >= duration * 0.8;
+  if (kind === 'audio') return covered >= Math.min(duration / 2, 240);
+  return covered >= duration * PLAYED_SHARE;
 }
