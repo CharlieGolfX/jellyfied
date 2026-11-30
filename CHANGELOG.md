@@ -70,6 +70,8 @@ shown in the account menu and on the login screen.
   a LAN address.
 - `JELLYFIED_BASE_PATH` values with a `.` are matched exactly, and line breaks in configuration
   values can no longer break `config.js`.
+- The image has nginx 1.30.7 or newer, which fixes several vulnerabilities in HTTP/2, TLS and the
+  resolver. nginx's own fixes now reach the image without waiting for a new base image.
 
 ## [1.6.1] - 2026-10-22
 

@@ -26,7 +26,11 @@ COPY docker/syncplay-picker.js docker/stats-compare.js /etc/nginx/njs/
 # The base image's packages are brought up to date, so fixes published after it was built are in.
 # A deliberate trade: security fixes reach the image without waiting for a new base image, at the
 # cost of a rebuild of the same commit possibly getting newer Alpine packages than the last one.
-RUN apk upgrade --no-cache \
+# nginx itself comes from nginx.org, signed with the key the image already has. The
+# image pins it to one release; that is loosened to the version line.
+RUN . /etc/os-release && nginx_repo="https://nginx.org/packages/alpine/v${VERSION_ID%.*}/main" \
+    && sed -i -E 's/^(nginx[a-z-]*)=1\.30\..*/\1~1.30/' /etc/apk/world \
+    && apk upgrade --no-cache --repository "$nginx_repo" \
     && chmod +x /docker-entrypoint.d/40-jellyfied.sh \
     && rm -f /etc/nginx/conf.d/default.conf \
     && sed -i '1i load_module modules/ngx_http_js_module.so;' /etc/nginx/nginx.conf \
