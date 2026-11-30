@@ -6,6 +6,8 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-30
+
 ### Changed
 - The video player on phones and tablets: play and skip sit in the middle of the picture, casting
   moves to the top bar, the volume slider gives way to the phone's own buttons, and the seek bar
@@ -388,7 +390,8 @@ other devices, the metadata editor and the server dashboard. See the
   and `npm run test:e2e`, and on every push and pull request by GitHub Actions.
 - The video player is split into smaller parts under `src/player/video/`.
 
-[Unreleased]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/CharlieGolfX/jellyfied/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/CharlieGolfX/jellyfied/compare/v1.5.0...v1.5.1
