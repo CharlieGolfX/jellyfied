@@ -23,6 +23,7 @@ import { Img } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { episodeLabel, formatBitrate, formatBytes, formatClock, formatNumber, formatRelative, ticksToSeconds } from '@/lib/format';
 import { Card } from '@/components/ui/Card';
+import { useServerSystem } from './serverSystem';
 import { AdminPage, StatusPill } from './shared';
 import { t } from '@/i18n';
 
@@ -249,6 +250,7 @@ export default function DashboardPage() {
   const idle = allSessions.filter((s) => !s.NowPlayingItem);
   const running = (tasks.data ?? []).filter((task) => task.State !== 'Idle');
   const sys = info.data;
+  const system = useServerSystem(sys);
 
   return (
     <AdminPage
@@ -358,11 +360,11 @@ export default function DashboardPage() {
                 <dt className="text-faint">{t('admin.dashboard.version')}</dt>
                 <dd>{sys.Version}</dd>
                 <dt className="text-faint">{t('admin.dashboard.os')}</dt>
-                <dd className="truncate">{sys.OperatingSystemDisplayName || sys.OperatingSystem || '—'}</dd>
-                {sys.SystemArchitecture && (
+                <dd className="truncate">{system?.os ?? '—'}</dd>
+                {system?.arch && (
                   <>
                     <dt className="text-faint">{t('admin.dashboard.architecture')}</dt>
-                    <dd>{sys.SystemArchitecture}</dd>
+                    <dd>{system.arch}</dd>
                   </>
                 )}
                 {sys.PackageName && (
