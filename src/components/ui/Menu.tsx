@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { onEscape } from './onEscape';
 
 export interface MenuItem {
   label: ReactNode;
@@ -64,12 +65,6 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
       if (menuRef.current?.contains(t) || anchorRef.current?.contains(t)) return;
       close();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        close();
-      }
-    };
     // The menu follows its button while the page scrolls, and closes once the button is out of sight.
     const onScroll = (e: Event) => {
       if (menuRef.current?.contains(e.target as Node)) return;
@@ -78,12 +73,12 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
       else place();
     };
     document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey, true);
+    const offEscape = onEscape(close);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey, true);
+      offEscape();
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
     };

@@ -36,6 +36,37 @@ describe('the guide layout', () => {
     expect(placed[1].width).toBe(HOUR_PX * 0.75);
   });
 
+  it('puts them in order, and leaves out one that is hidden behind another, ends before it starts, or lies outside', () => {
+    const placed = placePrograms(
+      [
+        program('Second', '19:00', '20:00'),
+        program('First', '18:30', '19:00'),
+        program('Hidden', '19:10', '19:20'),
+        program('Backwards', '20:00', '19:30'),
+        program('Nothing', '20:00', '20:00'),
+        program('Before', '17:00', '18:30'),
+        program('After', '20:30', '21:00'),
+      ],
+      at('18:30'),
+      2,
+    );
+    expect(placed.map((p) => p.program.Name)).toEqual(['First', 'Second']);
+    expect(placed.every((p) => !p.cutStart && !p.cutEnd)).toBe(true);
+  });
+
+  it('leaves out one with only one usable time', () => {
+    const whole = program('x', '18:30', '19:00');
+    expect(
+      placePrograms(
+        [
+          { ...whole, StartDate: 'soon' },
+          { ...whole, EndDate: undefined },
+        ],
+        at('18:30'),
+      ),
+    ).toEqual([]);
+  });
+
   it('leaves out what has no usable times', () => {
     expect(placePrograms([{ Id: 'x', Type: 'LiveTvProgram' } as BaseItemDto], at('18:30'))).toEqual([]);
   });

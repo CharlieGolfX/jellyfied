@@ -63,6 +63,22 @@ describe('watchStats', () => {
     expect(year.buckets.find((b) => b.start.getMonth() === 0)!.seconds).toBe(8400);
   });
 
+  it('begins weeks on Monday and shows none that has not begun, whatever day it is', () => {
+    for (const day of [18, 19, 20, 24, 25]) {
+      const list = watchStats(playtime, items, series, '3m', new Date(2026, 9, day, 12)).buckets;
+      expect(
+        list.every((b) => b.start.getDay() === 1),
+        `the ${day}th`,
+      ).toBe(true);
+      expect(list.at(-1)!.start).toEqual(new Date(2026, 9, day < 19 ? 12 : 19));
+    }
+  });
+
+  it('puts each day in its own column, in order, with today last', () => {
+    const { buckets } = watchStats(playtime, items, series, '7d', now);
+    expect(buckets.map((b) => b.start.getDate())).toEqual([15, 16, 17, 18, 19, 20, 21]);
+  });
+
   it('shares totals and genres, never titles', () => {
     const summary = summarize(watchStats(playtime, items, series, '30d', now));
     expect(summary).toEqual({ video: 5400, music: 600, films: 1, episodes: 1, songs: 2, genres: { Drama: 3600, Comedy: 1800 } });
@@ -84,6 +100,13 @@ describe('watchStats', () => {
     it('adds sittings up, at any speed', () => {
       expect(year(days(['2026-10-01', 1800, 0, 1800], ['2026-10-02', 900, 0, 1200]))).toEqual([1, 1]);
       expect(year(days(['2026-10-01', 1800, 0, 1800], ['2026-10-02', 900, 0, 900]))).toEqual([0, 0]);
+    });
+
+    it('is done at exactly 80%', () => {
+      expect(year(days(['2026-10-01', 2880, 0, 2880]))).toEqual([1, 1]);
+      expect(year(days(['2026-10-01', 2879, 0, 2879]))).toEqual([0, 0]);
+      expect(year(days(['2026-10-01', 6480, 0, 6480]))).toEqual([1, 2]);
+      expect(year(days(['2026-10-01', 6479, 0, 6479]))).toEqual([1, 1]);
     });
 
     it('counts the play on the day it was completed', () => {

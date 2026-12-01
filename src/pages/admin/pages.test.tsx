@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { button, click, fill } from '@/test/dom';
 import { renderPage, type FakeServer } from '@/test/renderPage';
 import AdminRoutes from './AdminRoutes';
 
@@ -30,7 +31,12 @@ const answers: Record<string, unknown> = {
   '/System/Configuration': { ServerName: 'Mock Server', UICulture: 'en-US', MetadataCountryCode: 'US', PreferredMetadataLanguage: 'en' },
   '/System/Configuration/metadata': { UseFileCreationTimeForDateAdded: true },
   '/System/Configuration/xbmcmetadata': { UserId: null, ReleaseDateFormat: 'yyyy-MM-dd' },
-  '/System/Configuration/encoding': { HardwareAccelerationType: 'none', EncodingThreadCount: -1 },
+  '/System/Configuration/encoding': {
+    HardwareAccelerationType: 'vaapi',
+    VaapiDevice: '/dev/dri/mock',
+    EncodingThreadCount: -1,
+    NotShown: 'kept',
+  },
   '/System/Configuration/network': { LocalNetworkSubnets: [], KnownProxies: [], InternalHttpPort: 8096 },
   '/Branding/Configuration': { LoginDisclaimer: 'Private server', CustomCss: '' },
   '/Localization/Cultures': [
@@ -62,7 +68,14 @@ const answers: Record<string, unknown> = {
     Items: [{ Id: 1, Name: 'demo signed in', Date: day, Severity: 'Information', Type: 'SessionStarted', UserId: 'user-1' }],
     TotalRecordCount: 1,
   },
-  '/Backup': [],
+  '/Backup': [
+    {
+      ServerVersion: '10.11.0',
+      DateCreated: day,
+      Path: '/config/backups/mock-backup.zip',
+      Options: { Metadata: true, Trickplay: false, Subtitles: false, Database: true },
+    },
+  ],
   '/Environment/Drives': [],
 };
 
@@ -86,8 +99,8 @@ describe('the server dashboard', () => {
     ['/admin/libraries', '/media/movies'],
     ['/admin/metadata', 'yyyy-MM-dd'],
     ['/admin/branding', 'Private server'],
-    ['/admin/backups', ''],
-    ['/admin/playback', ''],
+    ['/admin/backups', 'mock-backup.zip'],
+    ['/admin/playback', '/dev/dri/mock'],
     ['/admin/network', '8096'],
     ['/admin/tasks', 'Scan media library'],
     ['/admin/activity', 'demo signed in'],
@@ -107,6 +120,26 @@ describe('the server dashboard', () => {
     page.unmount();
   });
 
+  it('names the system from the log where the server no longer reports it', async () => {
+    const page = await renderPage(<AdminRoutes />, {
+      path: '/admin',
+      route: '/admin/*',
+      server: (path, init, url) =>
+        path === '/System/Info'
+          ? { ...(answers[path] as object), OperatingSystem: '', SystemArchitecture: 'X64', ProgramDataPath: '/var/lib/jellyfin' }
+          : server(path, init, url),
+      respond: (url) =>
+        url.pathname === '/System/Logs/Log'
+          ? new Response('[x] [INF] [9] Main: Operating system: "macOS 26.6.2"\n[x] [INF] [9] Main: Architecture: Arm64\n')
+          : undefined,
+    });
+    await page.settle();
+    expect(page.text()).toContain('macOS 26.6.2');
+    expect(page.text()).toContain('Arm64');
+    expect(page.text()).not.toContain('X64');
+    page.unmount();
+  });
+
   it('closes itself to users who are not administrators', async () => {
     const page = await renderPage(<AdminRoutes />, {
       path: '/admin/users',
@@ -114,6 +147,28 @@ describe('the server dashboard', () => {
       server: (path, init, url) => (path === '/Users/Me' ? viewer : server(path, init, url)),
     });
     expect(page.text()).not.toContain('viewer');
+    expect(page.text()).toContain('Administrator');
+    // Nothing of it is even asked for.
+    expect(page.requests.some((r) => r.path === '/Users')).toBe(false);
+    page.unmount();
+  });
+
+  it.each([
+    ['/admin/playback', '/dev/dri/mock', '/dev/dri/other', '/System/Configuration/encoding'],
+    ['/admin/network', '8096', '8097', '/System/Configuration/network'],
+    ['/admin/general', 'Mock Server', 'Renamed', '/System/Configuration'],
+  ])('%s saves what was changed along with everything it does not show', async (path, from, to, config) => {
+    const page = await renderPage(<AdminRoutes />, { path, route: '/admin/*', server });
+    const input = [...page.container.querySelectorAll('input')].find((i) => i.value === from)!;
+    await fill(input, to);
+    await click(button('Save changes'));
+    await page.settle();
+    const saved = page.requests.filter((r) => r.method === 'POST' && r.path === config).map((r) => r.body);
+    expect(saved).toHaveLength(1);
+    const before = answers[config] as Record<string, unknown>;
+    const changed = Object.keys(before).filter((k) => JSON.stringify(before[k]) !== JSON.stringify((saved[0] as typeof before)[k]));
+    expect(changed).toHaveLength(1);
+    expect(String((saved[0] as typeof before)[changed[0]])).toBe(to);
     page.unmount();
   });
 });

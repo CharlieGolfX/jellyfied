@@ -162,3 +162,118 @@ describe('AuthProvider', () => {
     expect(auth.session?.userId).toBe('ann');
   });
 });
+
+describe('the saved accounts', () => {
+  const store = (...accounts: unknown[]) => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  const listed = () => loadAccounts().map((a) => a.userId);
+  /** Where the page is sent; jsdom can't go anywhere. */
+  let assigned: string[];
+  beforeEach(() => {
+    assigned = [];
+    const { href, origin, protocol, pathname } = window.location;
+    vi.stubGlobal('location', { href, origin, protocol, pathname, assign: (url: string) => assigned.push(url) });
+  });
+
+  it('are those with a way to sign in, on a server, of a user', () => {
+    store(
+      saved('ok'),
+      { ...saved('pin'), accessToken: '', sealed: true },
+      { ...saved('again'), accessToken: '', expired: true },
+      { ...saved('no-token'), accessToken: '' },
+      { ...saved('no-server'), serverUrl: '' },
+      { ...saved('x'), userId: '' },
+      null,
+      'text',
+    );
+    mount();
+    expect(listed()).toEqual(['ok', 'pin', 'again']);
+  });
+
+  it('of one user on two servers are two accounts', () => {
+    store(saved('ann'), { ...saved('ann'), serverUrl: 'http://other:8096' });
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    expect(auth.otherAccounts.map((a) => a.serverUrl)).toEqual(['http://other:8096']);
+  });
+
+  it('are switched to with a reload, as a session with its token in the clear', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    auth.switchAccount({ ...saved('bob'), accessToken: '', sealed: true }, 'unlocked');
+    expect(assigned).toEqual(['/']);
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toEqual({ ...saved('bob'), accessToken: 'unlocked' });
+  });
+
+  it('stay locked without the PIN', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    auth.switchAccount({ ...saved('bob'), accessToken: '', sealed: true });
+    expect(assigned).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toMatchObject({ userId: 'ann' });
+  });
+
+  it('that ran out are signed in to again with the password', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    auth.switchAccount({ ...saved('bo b'), accessToken: '', expired: true });
+    expect(assigned).toEqual(['/login?user=bo%20b']);
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(localStorage.getItem('jellyfied.lastServer')).toBe('http://server:8096');
+  });
+
+  it('are kept when another one is added', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    auth.addAccount();
+    expect(assigned).toEqual(['/login']);
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(listed()).toEqual(['ann']);
+  });
+
+  it('are not left for a page that would come back as the old account, when storage refuses', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    const refuse = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    const spies = (['setItem', 'removeItem'] as const).map((name) => vi.spyOn(Storage.prototype, name).mockImplementation(refuse));
+    auth.switchAccount(saved('bob'));
+    auth.switchAccount({ ...saved('bob'), accessToken: '', expired: true });
+    auth.addAccount();
+    spies.forEach((s) => s.mockRestore());
+    expect(assigned).toEqual([]);
+  });
+
+  it('are locked away by a PIN and freed without one, while the session goes on', async () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    mount();
+    await act(() => auth.protectAccount('1234'));
+    expect(loadAccounts()).toEqual([{ ...saved('ann'), accessToken: '', sealed: true }]);
+    expect(localStorage.getItem(ACCOUNTS_KEY)).not.toContain('token-ann');
+    expect(auth.session?.accessToken).toBe('token-ann');
+    await act(() => auth.protectAccount(null));
+    expect(loadAccounts()[0]).toMatchObject({ accessToken: 'token-ann' });
+  });
+
+  it('stay when the server is only out of reach, and the token is not asked about twice at once', async () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    let asked = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (!String(url).includes('/Users/Me')) return new Response('', { status: 401 });
+      asked++;
+      throw new TypeError('offline');
+    });
+    mount();
+    await act(async () => void (await Promise.allSettled([auth.api!.get('/a'), auth.api!.get('/b')])));
+    expect(auth.session?.userId).toBe('ann');
+    expect(asked).toBe(1);
+  });
+
+  it('that a PIN locked away are forgotten without asking the server, which would need the token', async () => {
+    store({ ...saved('pin'), accessToken: '', sealed: true });
+    mount();
+    await act(() => auth.forgetAccount(loadAccounts()[0]));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(listed()).toEqual([]);
+  });
+});

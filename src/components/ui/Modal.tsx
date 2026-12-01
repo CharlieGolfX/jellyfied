@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './Button';
+import { onEscape } from './onEscape';
 import { useLatest } from '@/lib/useLatest';
 import { t } from '@/i18n';
 
@@ -24,17 +25,11 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: M
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
+    const offEscape = onEscape(() => onCloseRef.current());
     const prev = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     return () => {
-      window.removeEventListener('keydown', onKey, true);
+      offEscape();
       prev?.focus?.();
     };
   }, [open, onCloseRef]);

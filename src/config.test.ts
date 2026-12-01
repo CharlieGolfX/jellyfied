@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import pkg from '../package.json';
 import { APP_VERSION, normalizeServerUrl } from './config';
 
@@ -22,6 +22,34 @@ describe('normalizeServerUrl', () => {
   it('returns nothing for an empty address and throws for one that is not a URL', () => {
     expect(normalizeServerUrl('   ')).toBe('');
     expect(() => normalizeServerUrl('http://')).toThrow();
+  });
+});
+
+describe('the container settings', () => {
+  const load = async (config: unknown) => {
+    vi.resetModules();
+    window.JELLYFIED_CONFIG = config as typeof window.JELLYFIED_CONFIG;
+    return (await import('./config')).runtimeConfig;
+  };
+  afterEach(() => {
+    delete window.JELLYFIED_CONFIG;
+  });
+
+  it('name the server, and lock it', async () => {
+    expect(await load({ serverUrl: '/jellyfin', lockServer: true })).toEqual({
+      serverUrl: `${window.location.origin}/jellyfin`,
+      lockServer: true,
+    });
+    expect((await load({ serverUrl: 'https://media.example' })).lockServer).toBe(false);
+  });
+
+  it('without a server leave the choice to the user, whatever else they say', async () => {
+    expect(await load(undefined)).toEqual({ serverUrl: '', lockServer: false });
+    expect(await load({ serverUrl: '', lockServer: true })).toEqual({ serverUrl: '', lockServer: false });
+  });
+
+  it('with an address that is not one still keep the user from picking another server', async () => {
+    expect(await load({ serverUrl: 'http://', lockServer: true })).toEqual({ serverUrl: '', lockServer: true });
   });
 });
 

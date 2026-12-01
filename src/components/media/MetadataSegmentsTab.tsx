@@ -106,15 +106,14 @@ export function SegmentsTab({ item }: { item: BaseItemDto }) {
     },
   });
 
-  if (current.isLoading || !drafts) {
+  if (current.error) return <ErrorState error={current.error} onRetry={() => current.refetch()} />;
+  if (!current.data || !drafts) {
     return (
       <div className="flex justify-center py-12 text-accent">
         <Spinner size={28} />
       </div>
     );
   }
-  if (current.error || !current.data) return <ErrorState error={current.error} onRetry={() => current.refetch()} />;
-
   const editable = current.data.mode !== 'readOnly';
   const problems = drafts.map((d) => draftProblem(d, duration));
   const update = (i: number, change: Partial<SegmentDraft>) => setDrafts(drafts.map((d, j) => (j === i ? { ...d, ...change } : d)));

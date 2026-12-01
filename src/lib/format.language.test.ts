@@ -49,9 +49,9 @@ describe('formats follow the interface language, not the browser', () => {
 
   it('writes dates and times of day in the language', () => {
     m.language = 'es-ES';
-    expect(formatDate('2024-03-05T12:00:00Z', { dateStyle: 'long' })).toBe('5 de marzo de 2024');
+    expect(formatDate('2024-03-05T12:00:00', { dateStyle: 'long' })).toBe('5 de marzo de 2024');
     m.language = 'nb';
-    expect(formatDate('2024-03-05T12:00:00Z', { dateStyle: 'long' })).toBe('5. mars 2024');
+    expect(formatDate('2024-03-05T12:00:00', { dateStyle: 'long' })).toBe('5. mars 2024');
     expect(formatTimeOfDay(new Date(2024, 2, 5, 21, 45), '24h')).toBe('21:45');
   });
 });

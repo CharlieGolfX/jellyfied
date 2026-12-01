@@ -4,7 +4,7 @@ import { useEpisodes, useSimilar, useSpecialFeatures } from '@/api/queries';
 import type { BaseItemDto, MediaStream } from '@/api/types';
 import { useCurrentUser } from '@/auth/AuthProvider';
 import { Hub } from '@/components/media/Hub';
-import { episodeLabel, formatBitrate, formatBytes, formatDate } from '@/lib/format';
+import { episodeLabel, formatBitrate, formatBytes, formatDay } from '@/lib/format';
 import { recallTracks, rememberAudioTrack, rememberSubtitleTrack } from '@/player/trackMemory';
 import { ActionBar, CastHub, CreditsList, DetailFrame, ExpandableText, MetaLine } from './common';
 import { t } from '@/i18n';
@@ -101,10 +101,7 @@ export function VideoDetails({ item }: { item: BaseItemDto }) {
             extra={
               isEpisode ? (
                 <span className="text-fg/90">
-                  {[
-                    episodeLabel(item, true),
-                    item.PremiereDate ? t('item.videoDetails.aired', { date: formatDate(item.PremiereDate) }) : '',
-                  ]
+                  {[episodeLabel(item, true), item.PremiereDate ? t('item.videoDetails.aired', { date: formatDay(item.PremiereDate) }) : '']
                     .filter(Boolean)
                     .join(' · ')}
                 </span>

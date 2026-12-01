@@ -121,17 +121,22 @@ function start(api: JellyfinApi, userId: string): () => void {
   let stopped = false;
   let timer: number | undefined;
   let pulledAt = 0;
+  /** Changed here and not stored with the account yet: an answer from it that is older must not undo these. */
+  const unsent = new Set<string>();
 
   const push = async () => {
     if (!dto || stopped) return;
     const prefs: Record<string, string | null> = { ...dto.CustomPrefs };
-    for (const [key, value] of Object.entries(readLocal())) {
+    const sent = readLocal();
+    for (const [key, value] of Object.entries(sent)) {
       if (value == null) delete prefs[key];
       else prefs[key] = value;
     }
     dto = { ...dto, CustomPrefs: prefs };
     try {
       await api.post(`/DisplayPreferences/${PREFS_ID}`, dto, query);
+      // Unless it was changed again while this was on its way.
+      for (const key of unsent) if (readString(key) === sent[key]) unsent.delete(key);
     } catch {
       /* the next change tries again */
     }
@@ -148,8 +153,8 @@ function start(api: JellyfinApi, userId: string): () => void {
       dto = fetched;
       pulledAt = Date.now();
       const { apply, push: needsPush } = mergePrefs(fetched.CustomPrefs ?? {}, readLocal());
-      for (const [key, value] of Object.entries(apply)) if (writeString(key, value)) prefPulled(key);
-      if (needsPush) schedulePush();
+      for (const [key, value] of Object.entries(apply)) if (!unsent.has(key) && writeString(key, value)) prefPulled(key);
+      if (needsPush || unsent.size > 0) schedulePush();
     } catch {
       /* offline, or a server without this endpoint: the preferences simply stay local */
     }
@@ -157,7 +162,9 @@ function start(api: JellyfinApi, userId: string): () => void {
 
   void pull();
   const offChanged = onPrefChanged((key) => {
-    if (SYNCED_KEYS.includes(key)) schedulePush();
+    if (!SYNCED_KEYS.includes(key)) return;
+    unsent.add(key);
+    schedulePush();
   });
   const offFlush = onFlushPrefs(() => {
     window.clearTimeout(timer);

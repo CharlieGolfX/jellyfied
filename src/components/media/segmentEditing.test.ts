@@ -7,6 +7,8 @@ describe('segment editing', () => {
     expect(parseTime('1:23')).toBe(83);
     expect(parseTime(' 1:02:03 ')).toBe(3723);
     expect(parseTime('1:23.5')).toBe(83.5);
+    expect(parseTime('0:59')).toBe(59);
+    expect(parseTime('1:60')).toBeNull();
     expect(parseTime('1:75')).toBeNull();
     expect(parseTime('1.5:20')).toBeNull();
     expect(parseTime('abc')).toBeNull();
@@ -23,6 +25,9 @@ describe('segment editing', () => {
     expect(draftProblem({ type: 'Intro', start: '0:10', end: '1:00' }, 600)).toBeNull();
     expect(draftProblem({ type: 'Intro', start: 'x', end: '1:00' })).toBe('badStart');
     expect(draftProblem({ type: 'Intro', start: '1:00', end: '0:30' })).toBe('endBeforeStart');
+    expect(draftProblem({ type: 'Intro', start: '1:00', end: '1:00' })).toBe('endBeforeStart');
+    expect(draftProblem({ type: 'Outro', start: '10:00', end: '10:01' }, 600)).toBe('pastTheEnd');
+    expect(draftProblem({ type: 'Outro', start: '9:59', end: '10:01' }, 600)).toBeNull();
     expect(draftProblem({ type: 'Outro', start: '11:00', end: '12:00' }, 600)).toBe('pastTheEnd');
   });
 

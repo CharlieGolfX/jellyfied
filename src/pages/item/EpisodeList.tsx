@@ -8,7 +8,7 @@ import { useApi } from '@/auth/AuthProvider';
 import { Img } from '@/components/ui/States';
 import { Menu } from '@/components/ui/Menu';
 import { useToast } from '@/components/ui/Toast';
-import { formatDate, formatRuntime, playedPercent } from '@/lib/format';
+import { formatDay, formatRuntime, playedPercent } from '@/lib/format';
 import { fallbackIcon } from '@/components/media/PosterCard';
 import { usePlay } from '@/player/usePlay';
 import { t } from '@/i18n';
@@ -62,7 +62,7 @@ export function EpisodeRow({ episode, onPlay }: { episode: BaseItemDto; onPlay: 
               {episode.Name}
             </Link>
             <div className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted">
-              {episode.PremiereDate && <span>{formatDate(episode.PremiereDate)}</span>}
+              {episode.PremiereDate && <span>{formatDay(episode.PremiereDate)}</span>}
               {episode.RunTimeTicks ? <span>{formatRuntime(episode.RunTimeTicks)}</span> : null}
               {missing && <span className="text-accent">{t('item.episodeList.missing')}</span>}
             </div>

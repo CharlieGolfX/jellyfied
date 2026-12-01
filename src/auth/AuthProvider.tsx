@@ -84,6 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const queryClient = useQueryClient();
 
+  // That first one is stored too: leaving it for another account would otherwise lose it.
+  useEffect(() => {
+    if (accounts.length > loadAccounts().length) saveAccounts(accounts);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps -- only what was loaded
+  }, []);
+
   const updateAccounts = useCallback((change: (accounts: StoredSession[]) => StoredSession[]) => {
     setAccounts((prev) => {
       const next = change(prev);

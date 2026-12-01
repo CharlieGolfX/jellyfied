@@ -60,16 +60,19 @@ export function SeekBar({ current, duration, buffered, onSeek, className, compac
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={() => setDrag(null)}
       onPointerLeave={() => setHover(null)}
       role="slider"
       aria-label={t('player.seekBar.seek')}
       aria-valuemin={0}
-      aria-valuemax={Math.round(duration)}
-      aria-valuenow={Math.round(shown)}
+      aria-valuemax={valid ? Math.round(duration) : 0}
+      aria-valuenow={valid ? Math.round(shown) : 0}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') onSeek(Math.max(0, current - 10));
-        if (e.key === 'ArrowRight') onSeek(Math.min(duration, current + 10));
+        if (!valid || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        // Marks the key as used: the player's own shortcuts would skip as well.
+        e.preventDefault();
+        onSeek(e.key === 'ArrowLeft' ? Math.max(0, current - 10) : Math.min(duration, current + 10));
       }}
     >
       <div

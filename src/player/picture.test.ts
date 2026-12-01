@@ -1,8 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { pictureStyle } from './picture';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { pictureStyle, readPictureFit, storePictureFit } from './picture';
 
 const box = { width: 1600, height: 900 };
 const wide = { width: 2400, height: 1000 }; // 2.4:1
+
+describe('how the picture fills the player', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('is remembered, if it is on offer', () => {
+    expect(readPictureFit()).toBe('fit');
+    storePictureFit('fill');
+    expect(readPictureFit()).toBe('fill');
+    localStorage.setItem('jellyfied.pictureFit', 'melt');
+    expect(readPictureFit()).toBe('fit');
+  });
+});
 
 describe('pictureStyle', () => {
   it('leaves the normal case to CSS', () => {
@@ -10,7 +22,12 @@ describe('pictureStyle', () => {
   });
 
   it('waits for the player size', () => {
-    expect(pictureStyle({ fit: 'fill', aspect: 'auto', zoom: 1, box: { width: 0, height: 0 }, video: wide })).toBeUndefined();
+    for (const size of [
+      { width: 0, height: 0 },
+      { width: 0, height: 900 },
+      { width: 1600, height: 0 },
+    ])
+      expect(pictureStyle({ fit: 'fill', aspect: 'auto', zoom: 1, box: size, video: wide })).toBeUndefined();
   });
 
   it('fills the player by cropping the sides of a wide picture', () => {

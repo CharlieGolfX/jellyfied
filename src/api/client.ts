@@ -151,8 +151,8 @@ export class JellyfinApi {
         const text = await response.text();
         if (text) {
           try {
-            const parsed = JSON.parse(text);
-            message = parsed.title || parsed.detail || parsed.Message || message;
+            const parsed = JSON.parse(text) as { title?: string; detail?: string; Message?: string } | string | null;
+            message = (typeof parsed === 'string' ? parsed : parsed?.title || parsed?.detail || parsed?.Message) || message;
           } catch {
             if (text.length < 300) message = text;
           }

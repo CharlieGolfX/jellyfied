@@ -372,7 +372,7 @@ function PasswordForm({ user, isSelf, onDone }: { user: UserDto; isSelf: boolean
         className="grid max-w-md gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!mismatch && next) change.mutate();
+          if (next && next === confirm) change.mutate();
         }}
       >
         {isSelf && user.HasPassword && (
@@ -390,7 +390,7 @@ function PasswordForm({ user, isSelf, onDone }: { user: UserDto; isSelf: boolean
           <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         </Field>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="primary" loading={change.isPending} disabled={!next || mismatch}>
+          <Button type="submit" variant="primary" loading={change.isPending} disabled={!next || next !== confirm}>
             {t('admin.userEdit.setPassword')}
           </Button>
           {user.HasPassword && !isSelf && (

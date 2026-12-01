@@ -198,7 +198,7 @@ export default defineConfig(({ mode }) => {
         reportsDirectory: 'coverage',
         // A floor, a little under what the tests reach today: the run fails when coverage drops
         // below it. Raise it when tests are added.
-        thresholds: { lines: 45, statements: 44, functions: 31, branches: 36 },
+        thresholds: { lines: 67, statements: 65, functions: 53, branches: 57 },
       },
     },
   };

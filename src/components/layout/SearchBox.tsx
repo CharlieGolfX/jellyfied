@@ -154,6 +154,8 @@ export function SearchBox() {
           onChange={(e) => {
             setTerm(e.target.value);
             setOpen(true);
+            // What was highlighted belongs to what was typed before: Enter searches for this.
+            setActive(-1);
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {

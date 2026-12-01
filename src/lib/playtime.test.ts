@@ -129,6 +129,48 @@ describe('playtime', () => {
     expect(total.days['2026-10-21']).toEqual({ v: 150, a: 0, i: { 'film-a': [150, 0, 200] } });
   });
 
+  it('adds up several sittings of one title on one day, and songs', async () => {
+    const at = { version: 2, since: '2026-10-21', days: { '2026-10-21': { v: 100, a: 10, ap: 2, i: { 'film-a': [100, 1, 120] } } } };
+    const server = fakeServer({ playtime: JSON.stringify(at) });
+    recordPlaytime('u1', 'film-a', 'video', 50, 60, day);
+    recordPlayedThrough('u1', 'film-a', 'video', day);
+    recordPlaytime('u1', 'song', 'audio', 5, 5, day);
+    recordPlayedThrough('u1', 'song', 'audio', day);
+    const total = await syncPlaytime(server.api, 'u1');
+    expect(total.days['2026-10-21']).toEqual({ v: 150, a: 15, ap: 3, i: { 'film-a': [150, 2, 180] } });
+    expect(total.since).toBe('2026-10-21');
+  });
+
+  it('remembers the earliest day measuring began, from either side', async () => {
+    const server = fakeServer({ playtime: JSON.stringify({ version: 2, since: '2026-10-25', days: { '2026-10-25': { v: 1, a: 0 } } }) });
+    recordPlaytime('u1', 'film-a', 'video', 50, 50, day);
+    expect((await syncPlaytime(server.api, 'u1')).since).toBe('2026-10-21');
+  });
+
+  it.each(['{broken', 'null', '"text"', '{"version":2}'])('starts over when the account has %s', async (playtime) => {
+    const server = fakeServer({ playtime });
+    recordPlaytime('u1', 'film-a', 'video', 50, 50, day);
+    expect((await syncPlaytime(server.api, 'u1')).days).toEqual({ '2026-10-21': { v: 50, a: 0, i: { 'film-a': [50, 0, 50] } } });
+  });
+
+  it('writes a setting along only when it changes', async () => {
+    const server = fakeServer({ compare: 'on' });
+    await syncPlaytime(server.api, 'u1', { compare: 'on' });
+    expect(server.api.post).not.toHaveBeenCalled();
+    await syncPlaytime(server.api, 'u1', { compare: null });
+    expect(server.stored().compare).toBeNull();
+    // Already off: nothing to write.
+    await syncPlaytime(server.api, 'u1', { compare: null });
+    expect(server.api.post).toHaveBeenCalledOnce();
+  });
+
+  it('counts nothing of a title whose length is unknown, and no time that is not any', () => {
+    for (const duration of [0, NaN, -1]) expect(playedThrough('video', 1000, duration)).toBe(false);
+    recordPlaytime('u1', 'film-a', 'video', 0, 0, day);
+    recordPlaytime('u1', 'film-a', 'video', NaN, 10, day);
+    expect(hasPendingPlaytime('u1')).toBe(false);
+  });
+
   it('counts missed plays once per account', async () => {
     const server = fakeServer({
       playtime: JSON.stringify({ version: 2, days: { '2026-10-21': { v: 50, a: 0, i: { 'film-a': [50, 0] } } } }),

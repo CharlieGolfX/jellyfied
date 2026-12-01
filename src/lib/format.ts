@@ -88,6 +88,22 @@ export function formatDate(iso?: string | null, opts: Intl.DateTimeFormatOptions
   return d.toLocaleDateString(currentLanguage(), opts);
 }
 
+/** How the server stores a day without a time: midnight, in UTC. */
+const MIDNIGHT = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?(Z|\+00:00)?)?$/;
+
+/**
+ * A day without a time of its own, such as a birthday or an air date: the same day everywhere. As a
+ * moment, it would be the evening before in the Americas.
+ */
+export function formatDay(iso?: string | null, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
+  if (!iso) return '';
+  if (!MIDNIGHT.test(iso)) return formatDate(iso, opts);
+  const d = new Date(iso.slice(0, 10));
+  // Year 1 is how a missing date is stored.
+  if (Number.isNaN(d.getTime()) || d.getUTCFullYear() <= 1) return '';
+  return d.toLocaleDateString(currentLanguage(), { ...opts, timeZone: 'UTC' });
+}
+
 export function formatDateTime(iso?: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -135,7 +151,12 @@ export function episodeLabel(item: BaseItemDto, long = false): string {
 export function yearRange(item: BaseItemDto): string {
   if (!item.ProductionYear) return '';
   if (item.Type === 'Series') {
-    const end = item.EndDate ? new Date(item.EndDate).getFullYear() : null;
+    // A day without a time (see formatDay): its year is the same everywhere.
+    const end = item.EndDate
+      ? MIDNIGHT.test(item.EndDate)
+        ? Number(item.EndDate.slice(0, 4))
+        : new Date(item.EndDate).getFullYear()
+      : null;
     if (item.Status === 'Continuing') return t('format.yearToPresent', { year: item.ProductionYear });
     if (end && end !== item.ProductionYear) return `${item.ProductionYear} – ${end}`;
   }

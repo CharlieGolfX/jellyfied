@@ -113,8 +113,14 @@ export function useTouchGestures(opts: GestureOptions) {
     [o],
   );
 
+  /** The system took the touch over: whatever it was going to be, the user didn't finish it. */
+  const onTouchCancel = useCallback(() => {
+    touch.current = null;
+    lastTouchAt.current = Date.now();
+  }, []);
+
   /** A mouse click is also reported after a touch; the gestures above have dealt with that one. */
   const fromTouch = useCallback(() => Date.now() - lastTouchAt.current < 700, []);
 
-  return { handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd }, fromTouch };
+  return { handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel }, fromTouch };
 }

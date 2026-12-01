@@ -17,6 +17,26 @@ shown in the account menu and on the login screen.
 ### Changed
 - Through January, playtime is kept for all of the year before instead of the last twelve months.
 
+### Fixed
+- The server dashboard names the operating system and architecture again. Jellyfin no longer sends them
+  (the system is empty, the architecture always X64), so they are read from the log of its last start,
+  or at least the platform from its folders.
+- Birthdays, air dates and the year a show ended no longer show as the day (or year) before in time
+  zones west of UTC, and people born before 1900 have a birthday.
+- A setting changed while the account's settings were being fetched is no longer undone, and one that
+  could not be sent is kept for the next time.
+- Escape closes one thing at a time: a menu in a dialog, or a dialog on top of another, before the
+  dialog itself.
+- The arrow keys on the seek bar no longer skip twice, the seek bar lets go when the browser takes the
+  pointer away, and a swipe or tap the system interrupts no longer counts.
+- A new password has to be typed twice; leaving the second field empty skipped the check.
+- Playing a song that is in a playlist more than once starts at the entry that was picked.
+- Enter in the search box searches for what was typed, not for a suggestion highlighted before that.
+- The segments editor shows an error instead of loading forever when the server fails.
+- A sign-in saved by a version before accounts were remembered is kept when adding or switching accounts.
+- The screen no longer stays on after playback when the tab was hidden and shown at the wrong moment.
+- Error messages that Jellyfin sends as plain text are shown.
+
 ## [1.7.0] - 2026-11-30
 
 ### Changed

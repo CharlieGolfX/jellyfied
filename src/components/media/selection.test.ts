@@ -72,6 +72,29 @@ describe('SelectionStore ranges', () => {
     expect(ids(store)).toEqual(['b', 'c', 'd', 'e']);
   });
 
+  it('reaches to the first and the last item', () => {
+    const store = new SelectionStore();
+    store.setOrder(items);
+    store.toggle(items[0]);
+    store.toggle(items[4], true);
+    expect(ids(store)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    store.clear();
+    store.toggle(items[4]);
+    store.toggle(items[0], true);
+    expect(ids(store)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('is an ordinary tick when either end is not in the list any more', () => {
+    const store = new SelectionStore();
+    store.setOrder(items);
+    store.toggle(items[0]);
+    store.setOrder(items.slice(1));
+    store.toggle(items[3], true);
+    expect(ids(store)).toEqual(['a', 'd']);
+    store.toggle(item('elsewhere'), true);
+    expect(ids(store)).toEqual(['a', 'd', 'elsewhere']);
+  });
+
   it('is an ordinary tick without an item to measure from', () => {
     const store = new SelectionStore();
     store.setOrder(items);

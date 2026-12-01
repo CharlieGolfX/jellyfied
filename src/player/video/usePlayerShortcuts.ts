@@ -71,6 +71,11 @@ export function usePlayerShortcuts({
   useEffect(() => {
     if (!isFull) return;
     const onKey = (e: KeyboardEvent) => {
+      // Used by something in the player that has the focus, such as the seek bar.
+      if (e.defaultPrevented) {
+        poke();
+        return;
+      }
       const target = e.target as HTMLElement;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;

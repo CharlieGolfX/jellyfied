@@ -8,7 +8,7 @@ import { CardGrid } from '@/components/media/CardGrid';
 import { Hub } from '@/components/media/Hub';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState, Img } from '@/components/ui/States';
-import { formatDate, formatNumber, plural } from '@/lib/format';
+import { formatDay, formatNumber, plural } from '@/lib/format';
 import { FolderGrid } from '@/pages/library/FolderGrid';
 import { ActionBar, DetailFrame, ExpandableText, MetaLine } from './common';
 import { t } from '@/i18n';
@@ -19,8 +19,8 @@ export function PersonDetails({ item }: { item: BaseItemDto }) {
   const shows = useItems({ ...base, includeItemTypes: 'Series' }, { key: ['person-shows', item.Id] });
   const other = useItems({ ...base, includeItemTypes: 'MusicVideo,Video,Episode' }, { key: ['person-other', item.Id] });
 
-  const born = formatDate(item.PremiereDate, { dateStyle: 'long' });
-  const died = formatDate(item.EndDate, { dateStyle: 'long' });
+  const born = formatDay(item.PremiereDate, { dateStyle: 'long' });
+  const died = formatDay(item.EndDate, { dateStyle: 'long' });
   const total = (movies.data?.TotalRecordCount ?? 0) + (shows.data?.TotalRecordCount ?? 0);
   const loading = movies.isLoading || shows.isLoading;
 

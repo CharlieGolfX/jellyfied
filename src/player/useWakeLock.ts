@@ -9,9 +9,12 @@ export function useWakeLock(active: boolean) {
   useEffect(() => {
     if (!active || !('wakeLock' in navigator)) return;
     let lock: WakeLockSentinel | null = null;
+    let asking = false;
     let cancelled = false;
     const request = () => {
-      if (document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      // One at a time: a second lock would take the place of the first, which nobody could release then.
+      if (document.visibilityState !== 'visible' || asking || (lock && !lock.released)) return;
+      asking = true;
       navigator.wakeLock
         .request('screen')
         .then((sentinel) => {
@@ -20,6 +23,9 @@ export function useWakeLock(active: boolean) {
         })
         .catch(() => {
           /* refused (battery saver, permissions policy): nothing to do */
+        })
+        .finally(() => {
+          asking = false;
         });
     };
     request();

@@ -106,7 +106,8 @@ export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, num
       void play(track);
       return;
     }
-    const idx = audioTracks.findIndex((audioTrack) => audioTrack.Id === track.Id);
+    // By the entry, not the song: a playlist can hold the same song more than once.
+    const idx = audioTracks.indexOf(track);
     if (player.current?.Id === track.Id) player.toggle();
     else player.play(audioTracks, Math.max(0, idx));
   };

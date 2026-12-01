@@ -33,6 +33,7 @@ export function decodeBlurHash(hash: string, width: number, height: number): Uin
   const ny = Math.floor(size / 9) + 1;
   if (Number.isNaN(size) || hash.length !== 4 + 2 * nx * ny) return null;
   const maximum = (decode83(hash[1]) + 1) / 166;
+  if (Number.isNaN(maximum)) return null;
 
   const colors: [number, number, number][] = [];
   for (let i = 0; i < nx * ny; i++) {

@@ -76,6 +76,56 @@ describe('JellyfinApi', () => {
     await expect(new JellyfinApi('', 'tok').post('/Collections')).rejects.toMatchObject({ status: 400, message: 'Name is required' });
   });
 
+  it.each([
+    ['plain text', 'Disk is full', 'Disk is full'],
+    ['a JSON text', '"Disk is full"', 'Disk is full'],
+    ['details', '{"detail":"Disk is full"}', 'Disk is full'],
+    ['an older form', '{"Message":"Disk is full"}', 'Disk is full'],
+    ['nothing useful', '{"odd":1}', 'Server Error'],
+    ['null', 'null', 'Server Error'],
+    ['nothing', '', 'Server Error'],
+    ['a whole page', `<html>${'x'.repeat(400)}</html>`, 'Server Error'],
+  ])('reports an error with %s in it', async (_what, body, message) => {
+    vi.stubGlobal('fetch', respond(500, body, 'Server Error'));
+    await expect(new JellyfinApi('', 'tok').get('/x')).rejects.toMatchObject({ status: 500, message });
+  });
+
+  it('always has something to say about an error', async () => {
+    vi.stubGlobal('fetch', respond(502));
+    await expect(new JellyfinApi('', 'tok').get('/x')).rejects.toMatchObject({ message: expect.stringContaining('502') });
+    vi.stubGlobal('fetch', respond(403, '{"title":"Forbidden"}'));
+    await expect(new JellyfinApi('', 'tok').get('/x')).rejects.toMatchObject({ message: expect.stringContaining('permission') });
+  });
+
+  it('lets a request that was called off fail as that', async () => {
+    const aborted = new DOMException('called off', 'AbortError');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(aborted));
+    await expect(new JellyfinApi('', 'tok').get('/x')).rejects.toBe(aborted);
+  });
+
+  it('asks for text as text, and gives way where nobody waits', async () => {
+    const fetchMock = respond(200, '{"not":"parsed"}');
+    vi.stubGlobal('fetch', fetchMock);
+    const api = new JellyfinApi('', 'tok');
+    const init = () => (fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit])[1];
+    await expect(api.request('GET', '/log', { responseType: 'text' })).resolves.toBe('{"not":"parsed"}');
+    expect((init().headers as Record<string, string>).Accept).toContain('text/plain');
+    expect(init().priority).toBe('high');
+    await api.getInBackground('/x');
+    expect((init().headers as Record<string, string>).Accept).toBe('application/json');
+    expect(init().priority).toBe('low');
+  });
+
+  it('builds image addresses, without the token', () => {
+    const api = new JellyfinApi('/jf', 'tok');
+    expect(api.imageUrl('i')).toBe('/jf/Items/i/Images/Primary?quality=90');
+    expect(api.imageUrl('i', 'Backdrop', { index: 0, tag: 'a', maxWidth: 300, quality: 50 })).toBe(
+      '/jf/Items/i/Images/Backdrop/0?tag=a&maxWidth=300&quality=50',
+    );
+    expect(api.userImageUrl('u', null)).toBe('/jf/UserImage?userId=u&maxWidth=160&quality=90');
+    expect(api.userImageUrl('u', 't1', 64)).toBe('/jf/UserImage?userId=u&tag=t1&maxWidth=64&quality=90');
+  });
+
   it('reports an unreachable server as status 0', async () => {
     vi.stubGlobal(
       'fetch',

@@ -50,5 +50,12 @@ export function pickDelivery(
 export function transcodeReasons(source: MediaSourceInfo): string[] {
   if (!source.TranscodingUrl) return [];
   const m = /[?&]TranscodeReasons=([^&]*)/i.exec(source.TranscodingUrl);
-  return m ? decodeURIComponent(m[1]).split(',').filter(Boolean) : [];
+  if (!m) return [];
+  let reasons = m[1];
+  try {
+    reasons = decodeURIComponent(reasons);
+  } catch {
+    /* only shown to the user: not worth failing playback for */
+  }
+  return reasons.split(',').filter(Boolean);
 }

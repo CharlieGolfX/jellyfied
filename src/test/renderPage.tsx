@@ -19,14 +19,27 @@ export const SERVER = 'https://media.example';
 export type FakeServer = (path: string, init: RequestInit | undefined, url: URL) => unknown;
 
 /**
- * Renders a page inside the app's providers, as the signed-in user `user-1` of a fake server, at `path`. Every request the page
+ * Renders a page inside the app's providers, as the signed-in user `user-1` of a fake server (unless `signedIn` is off), at `path`. Every request the page
  * makes goes to `server`; the requests are in `requests`. Wait for the page with `settle()`.
  */
 export async function renderPage(
   element: ReactNode,
-  { path = '/', route = '*', server }: { path?: string; route?: string; server: FakeServer },
+  {
+    path = '/',
+    route = '*',
+    server,
+    respond,
+    signedIn = true,
+  }: {
+    path?: string;
+    route?: string;
+    server: FakeServer;
+    /** Answers with a response of its own (a status, a header), or undefined to leave it to `server`. */
+    respond?: (url: URL, init: RequestInit | undefined) => Response | undefined;
+    signedIn?: boolean;
+  },
 ) {
-  localStorage.setItem('jellyfied.session', JSON.stringify({ serverUrl: SERVER, accessToken: 'token', userId: 'user-1' }));
+  if (signedIn) localStorage.setItem('jellyfied.session', JSON.stringify({ serverUrl: SERVER, accessToken: 'token', userId: 'user-1' }));
   const requests: { method: string; path: string; body?: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -34,6 +47,8 @@ export async function renderPage(
       const url = new URL(String(input));
       const p = url.pathname;
       requests.push({ method: init?.method ?? 'GET', path: p, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const own = respond?.(url, init);
+      if (own) return own;
       const body = server(p, init, url);
       if (body === undefined) return new Response('', { status: 404 });
       if (body === null) return new Response(null, { status: 204 });
@@ -49,10 +64,11 @@ export async function renderPage(
       disconnect() {}
     },
   );
-  // The realtime connection: opened, and silent.
+  // The realtime connection: never gets through, and stays silent.
   vi.stubGlobal(
     'WebSocket',
     class extends EventTarget {
+      static readonly OPEN = 1;
       readyState = 0;
       send() {}
       close() {}

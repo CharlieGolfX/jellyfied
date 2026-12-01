@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { BaseItemDto } from '@/api/types';
 import {
   episodeLabel,
   formatBitrate,
   formatDate,
+  formatDay,
   formatBytes,
   formatClock,
   formatRemaining,
@@ -163,5 +164,36 @@ describe('formatDate', () => {
     expect(formatDate('not a date')).toBe('');
     expect(formatDate('0001-01-01T00:00:00.0000000Z')).toBe('');
     expect(formatDate('1970-01-01T00:00:00.0000000Z')).toBe('');
+  });
+});
+
+describe('a day without a time, such as a birthday or an air date', () => {
+  const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
+  const zone = env.TZ;
+  const inZone = (tz: string) => {
+    env.TZ = tz;
+  };
+  afterEach(() => {
+    if (zone === undefined) delete env.TZ;
+    else env.TZ = zone;
+  });
+
+  it.each(['America/Los_Angeles', 'UTC', 'Europe/Oslo', 'Pacific/Auckland'])('is the same day in %s', (tz) => {
+    inZone(tz);
+    expect(formatDay('2020-03-04T00:00:00.0000000Z', { dateStyle: 'long' })).toBe('March 4, 2020');
+    expect(formatDay('2020-03-04', { dateStyle: 'long' })).toBe('March 4, 2020');
+    expect(yearRange(item({ Type: 'Series', ProductionYear: 2015, EndDate: '2020-01-01T00:00:00.0000000Z' }))).toBe('2015 – 2020');
+  });
+
+  it('follows the clock when it does have a time', () => {
+    inZone('Europe/Oslo');
+    expect(formatDay('2020-03-03T23:00:00.0000000Z', { dateStyle: 'long' })).toBe('March 4, 2020');
+  });
+
+  it('can be long ago, but not missing', () => {
+    expect(formatDay('1899-08-13T00:00:00.0000000Z', { dateStyle: 'long' })).toBe('August 13, 1899');
+    expect(formatDay('0001-01-01T00:00:00.0000000Z')).toBe('');
+    expect(formatDay(null)).toBe('');
+    expect(formatDay('soon')).toBe('');
   });
 });

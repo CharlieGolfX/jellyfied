@@ -28,7 +28,8 @@ export function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (mismatch) return;
+    // Also without a second entry: a password nobody typed twice may hold a typing error.
+    if (next !== confirm) return;
     mutation.mutate();
   };
 
@@ -50,7 +51,7 @@ export function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
           <Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </Field>
         <div className="sm:col-span-3">
-          <Button type="submit" variant="primary" loading={mutation.isPending} disabled={mismatch || (!next && !hasPassword)}>
+          <Button type="submit" variant="primary" loading={mutation.isPending} disabled={next !== confirm || (!next && !hasPassword)}>
             {t('settings.updatePassword')}
           </Button>
         </div>
