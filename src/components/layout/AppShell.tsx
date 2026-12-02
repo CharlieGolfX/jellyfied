@@ -13,6 +13,7 @@ import { RemoteBar } from '@/player/RemoteBar';
 import { SyncPlayButton } from '@/player/SyncPlayProvider';
 import { useVideoSession } from '@/player/VideoSession';
 import { CardSizeButton } from './CardSizeButton';
+import { NotificationBell } from './NotificationBell';
 import { AppIcon, Logo } from './Logo';
 import { SearchBox } from './SearchBox';
 import { ServerStatusButton } from './ServerStatusButton';
@@ -151,6 +152,7 @@ export function AppShell() {
         <div className="flex items-center gap-1 sm:gap-2">
           <SyncPlayButton />
           <CastButton />
+          <NotificationBell />
           <CardSizeButton />
           {isAdmin && (
             <Link

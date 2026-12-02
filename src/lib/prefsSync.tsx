@@ -20,6 +20,7 @@ export const SYNCED_KEYS = [
   'jellyfied.normalization',
   'jellyfied.watchlist',
   'jellyfied.dashboardLibraries',
+  'jellyfied.notificationsSeen',
 ];
 
 const ENABLED_KEY = 'jellyfied.syncPrefs';

@@ -848,6 +848,22 @@
       "upToDate": "Todo está actualizado",
       "updateTo": "{name} {version} está disponible",
       "updates": "Actualizaciones"
+    },
+    "notifications": {
+      "label": "Notificaciones",
+      "labelUnread": {
+        "one": "Notificaciones, {count} nueva",
+        "other": "Notificaciones, {count} nuevas"
+      },
+      "title": "Novedades en tus favoritos",
+      "empty": "Nada nuevo en el último mes. Aquí aparecen los episodios nuevos de tus series favoritas y los álbumes nuevos de tus artistas favoritos.",
+      "newEpisodes": {
+        "one": "{count} episodio nuevo",
+        "other": "{count} episodios nuevos"
+      },
+      "newAlbum": "Álbum nuevo",
+      "newAlbumBy": "Álbum nuevo de {artist}",
+      "new": "Nuevo"
     }
   },
   "lib": {

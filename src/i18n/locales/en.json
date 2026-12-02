@@ -848,6 +848,22 @@
       "upToDate": "Everything is up to date",
       "updateTo": "{name} {version} is available",
       "updates": "Updates"
+    },
+    "notifications": {
+      "label": "Notifications",
+      "labelUnread": {
+        "one": "Notifications, {count} new",
+        "other": "Notifications, {count} new"
+      },
+      "title": "New in your favorites",
+      "empty": "Nothing new in the last month. New episodes of your favorite shows and new albums by your favorite artists show up here.",
+      "newEpisodes": {
+        "one": "{count} new episode",
+        "other": "{count} new episodes"
+      },
+      "newAlbum": "New album",
+      "newAlbumBy": "New album by {artist}",
+      "new": "New"
     }
   },
   "lib": {

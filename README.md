@@ -57,6 +57,8 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 
 **Browsing**
 - Top bar with global search (type `/` to focus) and live results, collapsible library sidebar, account menu.
+- Notifications: a bell in the top bar lists new episodes of your favorite shows and new albums by
+  your favorite artists, with a count of what is new since you last looked.
 - Drag libraries in the sidebar to reorder them. The order is saved to your Jellyfin account, so it
   also applies to the home page and other Jellyfin apps.
 - Home: a featured title at the top, Continue Watching (in-progress plus next-up episodes merged
@@ -211,7 +213,7 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 - Year in review: in December and January, each user's year in films, shows and genres, ending with
   a poster to share. Administrators can try it at any time under Server dashboard > Debug
 - Your preferences follow your account: colours, subtitle appearance, skip lengths, time display,
-  the home page layout, Play later and the tracks remembered per show are the same in every browser you sign
+  the home page layout, Play later, which notifications were read and the tracks remembered per show are the same in every browser you sign
   in to. This can be switched off under Account settings.
 
 ## Installation

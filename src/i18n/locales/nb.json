@@ -848,6 +848,22 @@
       "upToDate": "Alt er oppdatert",
       "updateTo": "{name} {version} er tilgjengelig",
       "updates": "Oppdateringer"
+    },
+    "notifications": {
+      "label": "Varsler",
+      "labelUnread": {
+        "one": "Varsler, {count} nytt",
+        "other": "Varsler, {count} nye"
+      },
+      "title": "Nytt i favorittene dine",
+      "empty": "Ingenting nytt den siste måneden. Nye episoder av favorittseriene dine og nye album fra favorittartistene dine dukker opp her.",
+      "newEpisodes": {
+        "one": "{count} ny episode",
+        "other": "{count} nye episoder"
+      },
+      "newAlbum": "Nytt album",
+      "newAlbumBy": "Nytt album fra {artist}",
+      "new": "Ny"
     }
   },
   "lib": {
