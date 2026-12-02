@@ -532,6 +532,8 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
     <div
       ref={containerRef}
       className={clsx(frameClass, 'select-none', isFull && !showControls && 'cursor-none')}
+      // The full player's arrow keys seek and change the volume (see spatialNav).
+      data-own-arrows={isFull ? '' : undefined}
       onMouseMove={isFull ? poke : undefined}
       onTouchStart={isFull ? poke : undefined}
     >

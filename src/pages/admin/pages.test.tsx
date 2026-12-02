@@ -179,6 +179,19 @@ describe('the server dashboard', () => {
     page.unmount();
   });
 
+  it('still shows the numbers when the library list is not what was expected', async () => {
+    const page = await renderPage(<AdminRoutes />, {
+      path: '/admin',
+      route: '/admin/*',
+      server: (path, init, url) =>
+        path === '/Library/VirtualFolders' ? { Items: [] } : path === '/Items/Counts' ? { MovieCount: 31 } : server(path, init, url),
+    });
+    await page.settle();
+    expect(page.crashes).toEqual([]);
+    expect(page.text()).toContain('31');
+    page.unmount();
+  });
+
   it('closes itself to users who are not administrators', async () => {
     const page = await renderPage(<AdminRoutes />, {
       path: '/admin/users',

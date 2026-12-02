@@ -261,9 +261,11 @@ export default function DashboardPage() {
     queryFn: () => api.get<VirtualFolderInfo[]>('/Library/VirtualFolders'),
   });
   const excluded = useExcludedLibraries();
-  const counted = (libraries.data ?? []).filter((lib) => !excluded.includes(lib.ItemId));
+  // Only a list counts: the numbers must not take the dashboard down with them.
+  const allLibraries = Array.isArray(libraries.data) ? libraries.data : [];
+  const counted = allLibraries.filter((lib) => !excluded.includes(lib.ItemId));
   // Jellyfin's own counts cover every library; with some left out, the rest are counted one by one.
-  const selective = libraries.isSuccess && counted.length < libraries.data.length;
+  const selective = counted.length < allLibraries.length;
   const counts = useQuery({
     queryKey: ['admin', 'counts', selective ? counted.map((l) => l.ItemId) : 'all'],
     queryFn: () => (selective ? countLibraries(api, counted) : api.get<ItemCounts>('/Items/Counts')),
@@ -336,14 +338,14 @@ export default function DashboardPage() {
       )}
 
       <div className="-mb-2 flex items-center justify-end gap-2 text-xs text-muted">
-        {selective && <span>{t('admin.dashboard.countingSome', { counted: counted.length, total: libraries.data.length })}</span>}
-        {libraries.isSuccess && libraries.data.length > 1 && (
+        {selective && <span>{t('admin.dashboard.countingSome', { counted: counted.length, total: allLibraries.length })}</span>}
+        {allLibraries.length > 1 && (
           <Button variant="ghost" size="sm" icon={<SlidersHorizontal size={14} />} onClick={() => setChoosingLibraries(true)}>
             {t('admin.dashboard.countedLibraries')}
           </Button>
         )}
       </div>
-      {choosingLibraries && libraries.data && <CountedLibraries libraries={libraries.data} onClose={() => setChoosingLibraries(false)} />}
+      {choosingLibraries && <CountedLibraries libraries={allLibraries} onClose={() => setChoosingLibraries(false)} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<Film size={18} />} label={t('common.movies')} value={counts.data?.MovieCount} />
         <Stat icon={<Tv size={18} />} label={t('admin.dashboard.shows')} value={counts.data?.SeriesCount} />

@@ -277,7 +277,8 @@ export const PosterCard = memo(function PosterCard({
 
       {!hideText && (
         <div className={clsx('mt-2 min-w-0', round && 'text-center')}>
-          <Link to={itemLink(item)} className="block truncate text-sm font-medium text-fg hover:underline" title={finalTitle}>
+          {/* The poster above is the same link: one stop for the keyboard (and a remote) is enough. */}
+          <Link to={itemLink(item)} tabIndex={-1} className="block truncate text-sm font-medium text-fg hover:underline" title={finalTitle}>
             {finalTitle}
           </Link>
           {/* Always there, so cards with and without a second line are equally tall. */}

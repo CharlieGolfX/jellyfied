@@ -13,7 +13,9 @@ const dir = process.argv[2] ?? 'dist';
 
 // Kilobytes, gzipped. Leave some room above today's numbers; raise them on purpose, with a reason.
 const BUDGET = {
-  firstLoad: 230,
+  // 230 until Play later, Find subtitles, volume normalization and arrow-key navigation added
+  // their menu entries, settings and stores to the home page, cards and music player (3.5 kB).
+  firstLoad: 235,
   // hls.js is the largest chunk by far and only loads when a stream needs it.
   chunk: 200,
   // The subtitle renderer's WebAssembly, fetched only for ASS/SSA subtitles.

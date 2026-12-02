@@ -83,6 +83,9 @@ The posters and descriptions are what the Jellyfin server fetched for them from
   recordings. Record a programme or every airing of a series from the guide, and see and cancel
   what is scheduled (needs the Live TV management permission).
 - Photo slideshow, from a photo folder or from any photo (`Space` starts and pauses it).
+- Arrow keys, a TV remote's D-pad or a gamepad move between the things on screen, and Enter opens
+  them: on by itself on TVs, in the Jellyfin Android app and with a gamepad (see
+  [keyboard shortcuts](docs/keyboard-shortcuts.md)).
 - Adjustable poster size on every page (top-bar zoom button, or the slider in library views). The
   setting applies to every row and grid and is remembered.
 - Detail pages for movies, shows, seasons, episodes, albums, artists, playlists, collections, people,
@@ -308,7 +311,8 @@ which asks Jellyfin who is calling. Without it, everything else works and the pi
 
 - [Configuration](docs/configuration.md): environment variables, real client addresses, HTTPS and
   other notes on running the container.
-- [Keyboard shortcuts](docs/keyboard-shortcuts.md) in the player (`?` shows them in the player too).
+- [Keyboard shortcuts](docs/keyboard-shortcuts.md) in the player (`?` shows them in the player too),
+  and moving around with arrow keys, a TV remote or a gamepad.
 - [Compatibility and limitations](docs/compatibility.md): supported Jellyfin versions, and what
   Chromecast, AirPlay, SyncPlay and the subtitle renderers can and can't do.
 - [Development](docs/development.md): running it locally, tests, project layout and releasing.

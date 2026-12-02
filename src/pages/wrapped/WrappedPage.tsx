@@ -265,6 +265,8 @@ function Story({ year, name, note, onClose }: { year: WrappedYear; name: string;
       )}
       style={{ backgroundColor: slide.color }}
       data-testid="wrapped"
+      // Left and right go from slide to slide (see spatialNav).
+      data-own-arrows="x"
       onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchEnd={(e) => {
         const start = touch.current;

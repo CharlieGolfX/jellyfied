@@ -20,3 +20,16 @@
 ¹ Or the lengths chosen under *Account settings → This device*.
 
 `/` focuses search anywhere in the app.
+
+## Arrow keys, TV remotes and gamepads
+
+With *Arrow-key and remote navigation* on (*Account settings → This device*), the arrow keys move
+the focus to whatever lies in that direction on screen: along a row of posters, down to the next
+row, up to the tools of a library. `Enter` opens or presses what has the focus. A TV remote's D-pad
+does the same, and so does a gamepad: the D-pad or left stick to move, `A` to open, `B` to close a
+dialog or menu, or go back a page.
+
+*Automatic*, the default, turns it on for TV browsers, the Jellyfin Android app, and once a gamepad
+is used. In desktop browsers it stays off, so the arrow keys scroll the page as usual, unless it is
+switched on. In the player, the photo viewer and the year in review, the arrow keys keep doing what
+they do there.

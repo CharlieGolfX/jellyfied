@@ -1737,7 +1737,12 @@
     "normalizationHint": "Lowers loud songs so they play about as loud as the rest. Needs the library's loudness (LUFS) scan in Jellyfin 10.9 or newer.",
     "normalizationTrack": "Per song",
     "normalizationAlbum": "Per album (keeps an album's own dynamics)",
-    "normalizationOff": "Off"
+    "normalizationOff": "Off",
+    "arrowNavigation": "Arrow-key and remote navigation",
+    "arrowNavigationHint": "Arrow keys, a TV remote's D-pad or a gamepad move between the things on screen, and Enter (or A) opens them. Automatic turns it on for TVs, the Jellyfin Android app and once a gamepad is used.",
+    "arrowNavigationAuto": "Automatic",
+    "arrowNavigationOn": "On",
+    "arrowNavigationOff": "Off (arrow keys scroll the page)"
   },
   "stats": {
     "compare": {

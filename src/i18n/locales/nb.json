@@ -1737,7 +1737,12 @@
     "normalizationHint": "Senker høye sanger så de spilles omtrent like høyt som resten. Krever lydstyrkeskanning (LUFS) av biblioteket i Jellyfin 10.9 eller nyere.",
     "normalizationTrack": "Per sang",
     "normalizationAlbum": "Per album (beholder albumets egen dynamikk)",
-    "normalizationOff": "Av"
+    "normalizationOff": "Av",
+    "arrowNavigation": "Navigasjon med piltaster og fjernkontroll",
+    "arrowNavigationHint": "Piltaster, retningsknappene på en TV-fjernkontroll eller en spillkontroller flytter mellom tingene på skjermen, og Enter (eller A) åpner dem. Automatisk slår det på for TV-er, Jellyfin-appen for Android og når en spillkontroller tas i bruk.",
+    "arrowNavigationAuto": "Automatisk",
+    "arrowNavigationOn": "På",
+    "arrowNavigationOff": "Av (piltastene ruller siden)"
   },
   "stats": {
     "compare": {

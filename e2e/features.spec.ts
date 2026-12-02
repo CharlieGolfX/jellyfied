@@ -265,6 +265,39 @@ test('home rows can be dragged into another order', async ({ page }) => {
   await expect(headings).toHaveText(['Recently Added in Shows', 'Recently Added in Movies']);
 });
 
+test('arrow keys move between the cards of a library, and Enter opens one', async ({ page }) => {
+  await mockJellyfin(page, { big: true });
+  await page.addInitScript(() => localStorage.setItem('jellyfied.spatialNav', 'on'));
+  await signIn(page);
+  await page.goto('/library/lib-movies?tab=library');
+  await expect(page.getByText('260 items')).toBeVisible();
+  const card = (name: string) => page.getByLabel(name, { exact: true });
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  /** The card under another: the same column, the next row. */
+  const columns = await page.evaluate(
+    () => getComputedStyle(document.querySelector('#main-scroll .grid')!).gridTemplateColumns.split(' ').length,
+  );
+
+  await card('A film 01').focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await focused()).toBe('A film 02');
+  await page.keyboard.press('ArrowLeft');
+  expect(await focused()).toBe('A film 01');
+  // Up from the first row reaches the library's tools.
+  await page.keyboard.press('ArrowUp');
+  expect(await page.evaluate(() => document.activeElement?.closest('#main-scroll .grid'))).toBeNull();
+  // Straight down to the next row, past the buttons and the title on the card.
+  await card('A film 01').focus();
+  await page.keyboard.press('ArrowDown');
+  expect(await focused()).toBe(`A film ${String(columns + 1).padStart(2, '0')}`);
+  // Further down, the page scrolls along, also when the keys come quickly.
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  await expect(page.locator(':focus')).toBeInViewport();
+  const opened = await page.evaluate(() => document.activeElement?.getAttribute('href'));
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(opened!);
+});
+
 test('the login screen shows the server’s disclaimer as plain text', async ({ page }) => {
   await mockJellyfin(page);
   await page.goto('/');

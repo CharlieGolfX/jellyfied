@@ -12,6 +12,7 @@ import { SyncPlayProvider } from '@/player/SyncPlayProvider';
 import { RealtimeProvider } from '@/realtime/RealtimeProvider';
 import { VideoSessionProvider } from '@/player/VideoSession';
 import App from './App';
+import { initSpatialNav } from '@/lib/spatialNav/mode';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,6 +31,8 @@ const queryClient = new QueryClient({
 if (BASE_PATH && stripBasePath(window.location.pathname) === window.location.pathname) {
   window.location.replace(appPath('/'));
 }
+
+initSpatialNav();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

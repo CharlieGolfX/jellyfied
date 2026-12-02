@@ -1737,7 +1737,12 @@
     "normalizationHint": "Baja las canciones más fuertes para que suenen más o menos como las demás. Requiere el análisis de sonoridad (LUFS) de la biblioteca en Jellyfin 10.9 o posterior.",
     "normalizationTrack": "Por canción",
     "normalizationAlbum": "Por álbum (mantiene la dinámica del álbum)",
-    "normalizationOff": "Desactivada"
+    "normalizationOff": "Desactivada",
+    "arrowNavigation": "Navegación con flechas y mando a distancia",
+    "arrowNavigationHint": "Las flechas, la cruceta de un mando de TV o un mando de juegos se mueven entre los elementos de la pantalla, y Intro (o A) los abre. Automático lo activa en televisores, la app de Jellyfin para Android y al usar un mando de juegos.",
+    "arrowNavigationAuto": "Automático",
+    "arrowNavigationOn": "Activada",
+    "arrowNavigationOff": "Desactivada (las flechas desplazan la página)"
   },
   "stats": {
     "compare": {

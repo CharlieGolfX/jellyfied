@@ -215,7 +215,8 @@ export function PhotoViewer({ item }: { item: BaseItemDto }) {
   }, [playing, upcoming, go, photoSrc]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black">
+    // Left and right go from photo to photo (see spatialNav).
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black" data-own-arrows="x">
       <Img
         src={src}
         className="max-h-full max-w-full object-contain"
