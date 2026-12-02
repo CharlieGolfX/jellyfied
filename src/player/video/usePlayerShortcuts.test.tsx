@@ -196,6 +196,18 @@ describe('the player shortcuts', () => {
     for (const call of Object.values(calls)) expect(call).not.toHaveBeenCalled();
   });
 
+  it('leave keys pressed in a dialog opened over the player to the dialog', () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('aria-modal', 'true');
+    const download = document.createElement('button');
+    dialog.append(download);
+    host.append(dialog);
+    expect(press(' ', download)).toBe(false);
+    expect(press('f', download)).toBe(false);
+    for (const call of Object.values(calls)) expect(call).not.toHaveBeenCalled();
+    dialog.remove();
+  });
+
   it('leave a key that something in the player already used, such as the seek bar, but keep the controls up', () => {
     const used = (e: Event) => e.preventDefault();
     host.addEventListener('keydown', used);

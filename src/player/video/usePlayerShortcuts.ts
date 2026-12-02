@@ -78,6 +78,8 @@ export function usePlayerShortcuts({
       }
       const target = e.target as HTMLElement;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      // Keys pressed in a dialog opened over the player (finding subtitles) are the dialog's.
+      if (target.closest?.('[aria-modal="true"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       let handled = true;
       switch (e.key.length === 1 && e.key !== '<' && e.key !== '>' ? e.key.toLowerCase() : e.key) {

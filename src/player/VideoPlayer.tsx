@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Airplay, Cast, PictureInPicture2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { generateId } from '@/api/device';
 import { useItem, useMediaSegments } from '@/api/queries';
@@ -9,6 +9,9 @@ import { Spinner } from '@/components/ui/Spinner';
 import { errorMessage, useToast } from '@/components/ui/Toast';
 import { episodeLabel, ticksToSeconds } from '@/lib/format';
 import { usePageTitle } from '@/lib/usePageTitle';
+import { useLatest } from '@/lib/useLatest';
+import type { MediaStream } from '@/api/types';
+import { supportsSubtitleSearch, useCanFindSubtitles } from '@/components/media/subtitleSearch';
 import { audioDelaySupported, getLastAudioDelay } from './audioDelay';
 import { useAudioPlayer } from './AudioPlayerProvider';
 import { usePlaytimeTracker } from './usePlaytimeTracker';
@@ -55,6 +58,8 @@ import { useVideoAudioDelay } from './video/useVideoAudioDelay';
 import { useVideoMediaSession } from './video/useVideoMediaSession';
 import { t } from '@/i18n';
 import { writeString } from '@/lib/storage';
+
+const FindSubtitlesDialog = lazy(() => import('@/components/media/FindSubtitles'));
 
 /** App-level player: renders the current video session full screen or as the mini player. */
 export default function GlobalVideoPlayer() {
@@ -106,6 +111,8 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
   const { box: boxSize, video: videoSize } = usePlayerSizes(containerRef, videoRef);
   const [showInfo, setShowInfo] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [findingSubtitles, setFindingSubtitles] = useState(false);
+  const canFindSubtitles = useCanFindSubtitles();
   const [upNextDismissed, setUpNextDismissed] = useState(false);
   const [speed, setSpeed] = useState(1);
   const { inPip, togglePip } = usePictureInPicture(videoRef);
@@ -393,6 +400,28 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
     switchQuality(bitrate);
   };
 
+  // A subtitle downloaded from the player is switched to once the server has added it.
+  const latestItemId = useLatest(itemId);
+  const findSubtitles = () => {
+    setPanel('none');
+    setFindingSubtitles(true);
+  };
+  const subtitleAdded = (forItem: string, added: MediaStream | null) => {
+    if (latestItemId.current !== forItem) return;
+    if (!added) {
+      flash(t('media.findSubtitles.notAddedYet'));
+      return;
+    }
+    const s = streamRef.current;
+    void load({
+      start: videoRef.current?.currentTime ?? 0,
+      audioIndex: s?.audioIndex,
+      subIndex: added.Index,
+      bitrate: maxBitrate,
+      mediaSourceId: s?.source.Id,
+    });
+  };
+
   useRemoteHandle(itemId, videoRef, {
     play: () => {
       pauseAudio();
@@ -595,6 +624,18 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
 
           {showShortcuts && <ShortcutsHelp steps={seekSteps} onClose={() => setShowShortcuts(false)} />}
 
+          {findingSubtitles && item && (
+            <Suspense fallback={null}>
+              <FindSubtitlesDialog
+                item={item}
+                closeOnDownload
+                onDownloaded={() => flash(t('media.findSubtitles.adding'))}
+                onClose={() => setFindingSubtitles(false)}
+                onAdded={(added) => subtitleAdded(item.Id, added)}
+              />
+            </Suspense>
+          )}
+
           {showInfo && stream && (
             <PlaybackInfo
               videoRef={videoRef}
@@ -690,6 +731,7 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
               kind={subtitleKind}
               delay={subtitleDelay}
               onDelayChange={setSubtitleDelay}
+              onFind={canFindSubtitles && item && supportsSubtitleSearch(item) ? findSubtitles : undefined}
             />
             <PictureMenu
               open={panel === 'picture'}

@@ -65,7 +65,8 @@ export type MediaStream = Model<
   | 'VideoRange'
   | 'VideoRangeType'
   | 'SampleRate'
-  | 'BitDepth',
+  | 'BitDepth'
+  | 'Path',
   'Type' | 'Index'
 >;
 

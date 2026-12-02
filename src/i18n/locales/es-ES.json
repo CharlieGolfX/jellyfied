@@ -1247,6 +1247,28 @@
         "Preview": "Avance",
         "Recap": "Resumen"
       }
+    },
+    "findSubtitles": {
+      "menu": "Buscar subtítulos…",
+      "title": "Buscar subtítulos para {name}",
+      "language": "Idioma",
+      "results": "Subtítulos encontrados",
+      "noneFound": "No se han encontrado subtítulos",
+      "noneFoundHint": "Prueba con otro idioma. Para buscar hace falta un complemento de subtítulos, como OpenSubtitles, instalado y configurado en el servidor.",
+      "downloads": {
+        "one": "{count} descarga",
+        "other": "{count} descargas"
+      },
+      "exactMatch": "Coincide con este archivo",
+      "hearingImpaired": "Para personas con discapacidad auditiva",
+      "forced": "Forzados",
+      "machineTranslated": "Traducción automática",
+      "download": "Descargar",
+      "downloadNamed": "Descargar {name}",
+      "done": "Descargado",
+      "downloaded": "Subtítulo descargado. Aparecerá entre los subtítulos del vídeo en unos segundos.",
+      "adding": "Añadiendo el subtítulo…",
+      "notAddedYet": "El subtítulo se ha descargado, pero el servidor aún no lo ha añadido. Estará en el menú de subtítulos tras la próxima actualización."
     }
   },
   "nav": {

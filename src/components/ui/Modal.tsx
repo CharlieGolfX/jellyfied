@@ -64,7 +64,8 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: M
         {footer && <div className="flex justify-end gap-2 border-t border-white/10 px-5 py-3">{footer}</div>}
       </div>
     </div>,
-    document.body,
+    // In full screen only what is inside the full-screen element shows (the video player opens dialogs too).
+    document.fullscreenElement ?? document.body,
   );
 }
 

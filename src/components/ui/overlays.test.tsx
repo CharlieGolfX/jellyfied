@@ -45,6 +45,22 @@ describe('Modal', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('opens inside what is in full screen, where anything else would be hidden', () => {
+    const player = document.createElement('div');
+    document.body.appendChild(player);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => player });
+    try {
+      render(
+        <Modal open title="Find subtitles" onClose={() => {}}>
+          text
+        </Modal>,
+      );
+      expect(player.contains(dialogs()[0])).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenElement');
+    }
+  });
+
   it('closes with Escape, its button and a click beside it, not one inside', async () => {
     const onClose = vi.fn();
     render(

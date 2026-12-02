@@ -89,9 +89,12 @@ export function SubtitlesMenu({
   kind,
   delay,
   onDelayChange,
+  onFind,
 }: MenuProps & {
   stream: ActiveStream | null;
   subtitleStreams: MediaStream[];
+  /** Opens the search for subtitles to download, where the user may do that. */
+  onFind?: () => void;
   /** -1 turns subtitles off. */
   onSelect: (index: number) => void;
   /** How the selected track is drawn. Anything but 'none' can be shifted in time; only 'text' has a size. */
@@ -119,6 +122,11 @@ export function SubtitlesMenu({
                 {s.DeliveryMethod === 'Encode' && <span className="ml-2 text-xs text-white/40">{t('player.video.menus.burnIn')}</span>}
               </PanelOption>
             ))}
+            {onFind && (
+              <PanelOption selected={false} onClick={onFind}>
+                <span className="text-white/70">{t('media.findSubtitles.menu')}</span>
+              </PanelOption>
+            )}
           </PanelSection>
           {subIndex >= 0 && (
             <>

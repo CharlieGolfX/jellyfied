@@ -16,11 +16,17 @@ shown in the account menu and on the login screen.
 - **Volume normalization** in the music player: loud songs are turned down to about the level of the
   rest, from the loudness Jellyfin 10.9+ measures. Per song (the default), per album, or off, under
   Account settings.
+- **Find subtitles**: search the server's subtitle providers (OpenSubtitles and other plugins) for a
+  film or episode, from its menu or from the player's subtitle menu, and download one. From the
+  player, the new subtitle is switched on once the server has added it. Needs administrator rights
+  or the subtitle-management permission.
 
 ### Changed
 - Through January, playtime is kept for all of the year before instead of the last twelve months.
 
 ### Fixed
+- Dialogs opened from the player in full screen are shown over it instead of behind it, and keys
+  pressed in them no longer reach the player.
 - The server dashboard names the operating system and architecture again. Jellyfin no longer sends them
   (the system is empty, the architecture always X64), so they are read from the log of its last start,
   or at least the platform from its folders.

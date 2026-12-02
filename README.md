@@ -114,6 +114,9 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 - Resume, chapter markers and a chapter list to jump from, thumbnail previews on the seek bar
   (when the server has generated trickplay images), Skip Intro / Credits (when the server has
   media segments), Up Next with auto-play (honours the user's preference), keyboard shortcuts.
+- Find subtitles: search the server's subtitle providers (such as the OpenSubtitles plugin) for a
+  film or episode, from its menu or the player's subtitle menu, and download one. In the player it is
+  switched on as soon as the server has added it. Needs the subtitle-management permission.
 - Subtitle delay (earlier or later in 0.1 s steps) for every subtitle the browser draws, and
   subtitle appearance (size, colour, background, edge) for plain text subtitles. A switch under
   Account settings shows styled subtitles as plain text too, in the size and colour you chose.

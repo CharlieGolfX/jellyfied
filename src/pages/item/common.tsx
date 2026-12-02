@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Shuffle,
   Star,
+  Subtitles,
   Trash2,
 } from 'lucide-react';
 import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react';
@@ -29,6 +30,7 @@ import { AddToCollectionDialog, supportsCollections, useCanManageCollections } f
 import { AddToPlaylistDialog, supportsPlaylists } from '@/components/media/Playlists';
 import { fallbackIcon } from '@/components/media/PosterCard';
 import { supportsMetadataEditing } from '@/components/media/metadataEditing';
+import { supportsSubtitleSearch, useCanFindSubtitles } from '@/components/media/subtitleSearch';
 import { Button } from '@/components/ui/Button';
 import { Menu, type MenuItem } from '@/components/ui/Menu';
 import { ConfirmDialog } from '@/components/ui/Modal';
@@ -41,6 +43,7 @@ import { isPlayable, supportsInstantMix, supportsWatchedState, useInstantMix, us
 import { t, tRich } from '@/i18n';
 
 const MetadataEditor = lazy(() => import('@/components/media/MetadataEditor'));
+const FindSubtitlesDialog = lazy(() => import('@/components/media/FindSubtitles'));
 
 /** Full-bleed blurred backdrop behind the detail page. */
 export function Backdrop({ item }: { item: BaseItemDto }) {
@@ -230,6 +233,8 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
   const [addingToPlaylist, setAddingToPlaylist] = useState(false);
   const [editing, setEditing] = useState(false);
   const [downloadingAll, setDownloadingAll] = useState(false);
+  const [findingSubtitles, setFindingSubtitles] = useState(false);
+  const canFindSubtitles = useCanFindSubtitles();
   const trailers = useLocalTrailers(item.Id, (item.LocalTrailerCount ?? 0) > 0);
   const suggest = useSuggestMenuItem(item);
 
@@ -270,6 +275,9 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
   }
   if (canDownloadAll(item)) {
     menu.push({ label: t('media.downloadAll.menu'), icon: <Download size={16} />, onSelect: () => setDownloadingAll(true) });
+  }
+  if (canFindSubtitles && supportsSubtitleSearch(item)) {
+    menu.push({ label: t('media.findSubtitles.menu'), icon: <Subtitles size={16} />, onSelect: () => setFindingSubtitles(true) });
   }
   if (isAdmin) {
     if (supportsMetadataEditing(item)) {
@@ -375,6 +383,11 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
       {editing && (
         <Suspense fallback={null}>
           <MetadataEditor itemId={item.Id} onClose={() => setEditing(false)} />
+        </Suspense>
+      )}
+      {findingSubtitles && (
+        <Suspense fallback={null}>
+          <FindSubtitlesDialog item={item} onClose={() => setFindingSubtitles(false)} />
         </Suspense>
       )}
 

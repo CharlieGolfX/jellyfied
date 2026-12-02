@@ -1247,6 +1247,28 @@
         "Preview": "Forhåndsvisning",
         "Recap": "Oppsummering"
       }
+    },
+    "findSubtitles": {
+      "menu": "Finn undertekster …",
+      "title": "Finn undertekster for {name}",
+      "language": "Språk",
+      "results": "Undertekster funnet",
+      "noneFound": "Fant ingen undertekster",
+      "noneFoundHint": "Prøv et annet språk. Søk krever en undertekst-utvidelse, for eksempel OpenSubtitles, installert og satt opp på serveren.",
+      "downloads": {
+        "one": "{count} nedlasting",
+        "other": "{count} nedlastinger"
+      },
+      "exactMatch": "Passer til denne filen",
+      "hearingImpaired": "For hørselshemmede",
+      "forced": "Tvungen",
+      "machineTranslated": "Maskinoversatt",
+      "download": "Last ned",
+      "downloadNamed": "Last ned {name}",
+      "done": "Lastet ned",
+      "downloaded": "Underteksten er lastet ned. Den dukker opp blant videoens undertekster om noen sekunder.",
+      "adding": "Legger til underteksten …",
+      "notAddedYet": "Underteksten er lastet ned, men serveren har ikke lagt den til ennå. Den kommer i undertekstmenyen etter neste oppdatering."
     }
   },
   "nav": {

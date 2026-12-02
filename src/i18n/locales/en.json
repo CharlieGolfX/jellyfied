@@ -1247,6 +1247,28 @@
         "Preview": "Preview",
         "Recap": "Recap"
       }
+    },
+    "findSubtitles": {
+      "menu": "Find subtitles…",
+      "title": "Find subtitles for {name}",
+      "language": "Language",
+      "results": "Subtitles found",
+      "noneFound": "No subtitles found",
+      "noneFoundHint": "Try another language. Searching needs a subtitle plugin, such as OpenSubtitles, installed and set up on the server.",
+      "downloads": {
+        "one": "{count} download",
+        "other": "{count} downloads"
+      },
+      "exactMatch": "Matches this file",
+      "hearingImpaired": "Hearing impaired",
+      "forced": "Forced",
+      "machineTranslated": "Machine translated",
+      "download": "Download",
+      "downloadNamed": "Download {name}",
+      "done": "Downloaded",
+      "downloaded": "Subtitle downloaded. It shows up with the video's subtitles in a few seconds.",
+      "adding": "Adding the subtitle…",
+      "notAddedYet": "The subtitle was downloaded, but the server hasn't added it yet. It will be in the subtitle menu after the next refresh."
     }
   },
   "nav": {

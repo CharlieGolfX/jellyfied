@@ -11,6 +11,7 @@ import {
   Play,
   Radio,
   RotateCcw,
+  Subtitles,
   Tv,
 } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
@@ -25,10 +26,12 @@ import { useSuggestMenuItem } from '@/player/SyncPlayPicker';
 import { isPlayable, supportsInstantMix, supportsWatchedState, useInstantMix, usePlay } from '@/player/usePlay';
 import { AddToCollectionDialog, supportsCollections, useCanManageCollections, useRemoveFromCollection } from './AddToCollection';
 import { supportsMetadataEditing } from './metadataEditing';
+import { supportsSubtitleSearch, useCanFindSubtitles } from './subtitleSearch';
 import { AddToPlaylistDialog, supportsPlaylists } from './Playlists';
 import { t } from '@/i18n';
 
 const MetadataEditor = lazy(() => import('./MetadataEditor'));
+const FindSubtitlesDialog = lazy(() => import('./FindSubtitles'));
 
 /**
  * What can be done with an item from a card or a list row: its "more" menu, the dialogs that menu
@@ -48,6 +51,8 @@ export function useItemActions(item: BaseItemDto, collectionId?: string) {
   const [addingToPlaylist, setAddingToPlaylist] = useState(false);
   const isAdmin = useIsAdmin();
   const [editing, setEditing] = useState(false);
+  const [findingSubtitles, setFindingSubtitles] = useState(false);
+  const canFindSubtitles = useCanFindSubtitles();
   const suggest = useSuggestMenuItem(item);
 
   const pct = item.UserData?.Played ? 0 : playedPercent(item);
@@ -117,6 +122,9 @@ export function useItemActions(item: BaseItemDto, collectionId?: string) {
       });
     }
   }
+  if (canFindSubtitles && supportsSubtitleSearch(item)) {
+    menuItems.push({ label: t('media.findSubtitles.menu'), icon: <Subtitles size={16} />, onSelect: () => setFindingSubtitles(true) });
+  }
   if (isAdmin && supportsMetadataEditing(item) && item.Type !== 'Person') {
     menuItems.push({ label: t('common.editMetadata'), icon: <Pencil size={16} />, onSelect: () => setEditing(true) });
   }
@@ -149,6 +157,11 @@ export function useItemActions(item: BaseItemDto, collectionId?: string) {
       {editing && (
         <Suspense fallback={null}>
           <MetadataEditor itemId={item.Id} onClose={() => setEditing(false)} />
+        </Suspense>
+      )}
+      {findingSubtitles && (
+        <Suspense fallback={null}>
+          <FindSubtitlesDialog item={item} onClose={() => setFindingSubtitles(false)} />
         </Suspense>
       )}
     </>
