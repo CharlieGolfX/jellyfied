@@ -157,6 +157,8 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 - Persistent music player bar with queue, shuffle, repeat, OS media keys and lyrics (timed ones
   follow the song, and a line can be clicked to jump there; Jellyfin 10.9 or newer).
 - Instant Mix: start a queue of similar music from any song, album, artist, genre or playlist.
+- Volume normalization: loud songs are turned down to the level of the rest, per song or per album,
+  from the loudness Jellyfin measures (10.9 or newer, with the library's LUFS scan on).
 - Playback progress and watched state are synced with Jellyfin, so you can continue on any other
   Jellyfin app.
 - Download a single file, or everything in a season, show, album, collection or playlist (one file

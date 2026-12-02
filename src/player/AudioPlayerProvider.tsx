@@ -11,6 +11,7 @@ import { usePlaytimeTracker } from './usePlaytimeTracker';
 import type { SyncPlayManager, SyncPlayQueueState } from './syncplay';
 import { VOLUME_KEY } from './video/shared';
 import { readString, writeString } from '@/lib/storage';
+import { gainToVolume, normalizationGain, useNormalizationMode } from './normalization';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
@@ -146,6 +147,13 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   });
 
   const current = queue[index] ?? null;
+  const [normalization] = useNormalizationMode();
+  const albumGain = useAlbumGain(api, normalization === 'album' ? (current?.AlbumId ?? undefined) : undefined);
+  const level = gainToVolume(current ? normalizationGain(current, normalization, albumGain) : undefined);
+  const levelRef = useRef(level);
+  useLayoutEffect(() => {
+    levelRef.current = level;
+  });
   // Time actually played, for the account's stats.
   usePlaytimeTracker(audioRef, current?.Id, 'audio', current?.RunTimeTicks ? ticksToSeconds(current.RunTimeTicks) : undefined);
 
@@ -296,7 +304,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         PositionTicks: secondsToTicks(audio.currentTime || 0),
         IsPaused: audio.paused,
         IsMuted: audio.muted,
-        VolumeLevel: Math.round(audio.volume * 100),
+        // The volume the user chose; normalization lowers the element's below it.
+        VolumeLevel: Math.round(Math.min(1, audio.volume / levelRef.current) * 100),
         PlayMethod: 'DirectPlay',
         EventName: eventName,
       });
@@ -333,10 +342,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = volume;
+    audio.volume = volume * level;
     audio.muted = muted;
+  }, [volume, muted, level]);
+  useEffect(() => {
     writeString(VOLUME_KEY, String(volume));
-  }, [volume, muted]);
+  }, [volume]);
 
   // SyncPlay: hand the audio element to the group for as long as this track plays along.
   useEffect(() => {
@@ -625,6 +636,26 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       </AudioPlayerContext.Provider>
     </AudioActionsContext.Provider>
   );
+}
+
+const albumGains = new Map<string, number | null>();
+
+/** The album's normalization gain, fetched once per album (the songs only carry their own). */
+function useAlbumGain(api: JellyfinApi | null, albumId: string | undefined): number | null | undefined {
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    if (!api || !albumId || albumGains.has(albumId)) return;
+    let live = true;
+    api
+      .get<BaseItemDto>(`/Items/${albumId}`, { userId: api.userId })
+      .then((album) => albumGains.set(albumId, album.NormalizationGain ?? null))
+      .catch(() => albumGains.set(albumId, null))
+      .finally(() => live && rerender((n) => n + 1));
+    return () => {
+      live = false;
+    };
+  }, [api, albumId]);
+  return albumId ? albumGains.get(albumId) : undefined;
 }
 
 export function useAudioPlayer(): AudioPlayerState {

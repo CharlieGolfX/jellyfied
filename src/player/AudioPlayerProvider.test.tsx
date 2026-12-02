@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BaseItemDto } from '@/api/types';
 import { renderHook, stubMediaElements } from '@/test/renderHook';
 
@@ -18,13 +18,16 @@ vi.mock('./castTarget', () => ({ getCastTarget: () => m.castTarget, sendRemotePl
 vi.mock('./chromecast', () => ({ getChromecast: () => m.chromecast, castPlay: m.castPlay }));
 
 import { AudioPlayerProvider, useAudioPlayer, useAudioTime } from './AudioPlayerProvider';
+import { setNormalizationMode } from './normalization';
 
 const track = (Id: string, patch: Partial<BaseItemDto> = {}) =>
   ({ Id, Name: `Song ${Id}`, Type: 'Audio', MediaType: 'Audio', RunTimeTicks: 1_800_000_000, ...patch }) as BaseItemDto;
 const tracks = ['a', 'b', 'c'].map((id) => track(id));
 
 const request = vi.fn((_method: string, _path: string, _opts?: unknown) => Promise.resolve());
+const get = vi.fn((_path: string, _query?: unknown): Promise<unknown> => Promise.resolve({}));
 const api = {
+  get,
   userId: 'user-1',
   deviceId: 'device-1',
   url: (path: string, query: Record<string, unknown>) => `${path}?session=${String(query.PlaySessionId)}`,
@@ -194,6 +197,51 @@ describe('controls', () => {
   it('starts with the volume that was kept', () => {
     localStorage.setItem('jellyfied.volume', '0.25');
     expect(start().result.current.volume).toBe(0.25);
+  });
+});
+
+describe('volume normalization', () => {
+  afterEach(() => setNormalizationMode('track'));
+
+  it('lowers a loud track by its gain, under the volume the user chose', () => {
+    const { result } = start();
+    act(() => result.current.setVolume(0.8));
+    act(() => result.current.play([track('loud', { NormalizationGain: -6 }), track('plain')]));
+    expect(audio.volume).toBeCloseTo(0.8 * 0.501, 3);
+    expect(result.current.volume).toBe(0.8);
+    fire('ended');
+    expect(audio.volume).toBe(0.8);
+  });
+
+  it('reports the volume the user chose, not the lowered one', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = start();
+      act(() => result.current.play([track('loud', { NormalizationGain: -12 })]));
+      fire('pause');
+      const progress = request.mock.calls.find(([, path]) => path === '/Sessions/Playing/Progress');
+      expect(progress).toBeDefined();
+      expect((progress![2] as { body: { VolumeLevel: number } }).body.VolumeLevel).toBe(100);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('applies nothing when switched off', () => {
+    setNormalizationMode('off');
+    const { result } = start();
+    act(() => result.current.play([track('loud', { NormalizationGain: -6 })]));
+    expect(audio.volume).toBe(1);
+  });
+
+  it("uses the album's gain in album mode", async () => {
+    setNormalizationMode('album');
+    get.mockResolvedValue({ Id: 'album-1', NormalizationGain: -12 });
+    const { result } = start();
+    act(() => result.current.play([track('loud', { NormalizationGain: -6, AlbumId: 'album-1' })]));
+    await act(async () => {});
+    expect(get).toHaveBeenCalledWith('/Items/album-1', { userId: 'user-1' });
+    expect(audio.volume).toBeCloseTo(0.251, 3);
   });
 });
 

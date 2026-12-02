@@ -1702,7 +1702,12 @@
     "themeHint": "Aksentfargen og bakgrunnen til Jellyfied på denne enheten.",
     "timeDisplayUpdated": "Tidsvisningen er oppdatert",
     "updatePassword": "Oppdater passord",
-    "usedForClockTimesSuch": "Brukes til klokkeslett som «Slutter» i avspilleren og datoer i kontrollpanelet."
+    "usedForClockTimesSuch": "Brukes til klokkeslett som «Slutter» i avspilleren og datoer i kontrollpanelet.",
+    "normalization": "Volumnormalisering for musikk",
+    "normalizationHint": "Senker høye sanger så de spilles omtrent like høyt som resten. Krever lydstyrkeskanning (LUFS) av biblioteket i Jellyfin 10.9 eller nyere.",
+    "normalizationTrack": "Per sang",
+    "normalizationAlbum": "Per album (beholder albumets egen dynamikk)",
+    "normalizationOff": "Av"
   },
   "stats": {
     "compare": {

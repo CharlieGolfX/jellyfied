@@ -149,6 +149,7 @@ export type BaseItemDto = Model<
   | 'AlbumId'
   | 'AlbumArtist'
   | 'AlbumPrimaryImageTag'
+  | 'NormalizationGain'
   | 'ParentBackdropItemId'
   | 'ParentThumbItemId'
   | 'ParentThumbImageTag'

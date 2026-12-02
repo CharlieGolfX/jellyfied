@@ -17,6 +17,7 @@ export const SYNCED_KEYS = [
   'jellyfied.home',
   'jellyfied.trackMemory',
   'jellyfied.language',
+  'jellyfied.normalization',
 ];
 
 const ENABLED_KEY = 'jellyfied.syncPrefs';

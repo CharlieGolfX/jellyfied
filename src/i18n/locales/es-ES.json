@@ -1702,7 +1702,12 @@
     "themeHint": "El color de acento y el fondo de Jellyfied en este dispositivo.",
     "timeDisplayUpdated": "Formato de hora actualizado",
     "updatePassword": "Actualizar contraseña",
-    "usedForClockTimesSuch": "Se usa para las horas, como «Termina a las» en el reproductor, y para las fechas del panel."
+    "usedForClockTimesSuch": "Se usa para las horas, como «Termina a las» en el reproductor, y para las fechas del panel.",
+    "normalization": "Normalización del volumen de la música",
+    "normalizationHint": "Baja las canciones más fuertes para que suenen más o menos como las demás. Requiere el análisis de sonoridad (LUFS) de la biblioteca en Jellyfin 10.9 o posterior.",
+    "normalizationTrack": "Por canción",
+    "normalizationAlbum": "Por álbum (mantiene la dinámica del álbum)",
+    "normalizationOff": "Desactivada"
   },
   "stats": {
     "compare": {

@@ -8,6 +8,7 @@ import { useTimeFormat, type TimeFormat } from '@/lib/timeFormat';
 import { MAX_BITRATE } from '@/player/deviceProfile';
 import { BITRATE_KEY, QUALITY_OPTIONS, readNumber } from '@/player/video/shared';
 import { SEEK_STEP_OPTIONS, useSeekSteps } from '@/player/seekSteps';
+import { useNormalizationMode, type NormalizationMode } from '@/player/normalization';
 import { writeString } from '@/lib/storage';
 
 /** Preferences kept in this browser: streaming quality, clock, skip steps, and whether they follow the account. */
@@ -17,6 +18,7 @@ export function DeviceCard() {
   const [bitrate, setBitrate] = useState(() => readNumber(BITRATE_KEY, MAX_BITRATE));
   const [seekSteps, setSeekSteps] = useSeekSteps();
   const [syncPrefs, setSyncPrefs] = usePrefsSyncEnabled();
+  const [normalization, setNormalization] = useNormalizationMode();
 
   return (
     <Card title={t('common.thisDevice')} description={t('settings.qualityHint')}>
@@ -72,6 +74,13 @@ export function DeviceCard() {
           </Select>
         </Field>
       </div>
+      <Field className="mt-4" label={t('settings.normalization')} hint={t('settings.normalizationHint')}>
+        <Select value={normalization} onChange={(e) => setNormalization(e.target.value as NormalizationMode)}>
+          <option value="track">{t('settings.normalizationTrack')}</option>
+          <option value="album">{t('settings.normalizationAlbum')}</option>
+          <option value="off">{t('settings.normalizationOff')}</option>
+        </Select>
+      </Field>
     </Card>
   );
 }

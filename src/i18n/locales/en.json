@@ -1702,7 +1702,12 @@
     "themeHint": "The accent colour and background of Jellyfied on this device.",
     "timeDisplayUpdated": "Time display updated",
     "updatePassword": "Update password",
-    "usedForClockTimesSuch": "Used for clock times such as “Ends at” in the player and dates in the dashboard."
+    "usedForClockTimesSuch": "Used for clock times such as “Ends at” in the player and dates in the dashboard.",
+    "normalization": "Music volume normalization",
+    "normalizationHint": "Lowers loud songs so they play about as loud as the rest. Needs the library's loudness (LUFS) scan in Jellyfin 10.9 or newer.",
+    "normalizationTrack": "Per song",
+    "normalizationAlbum": "Per album (keeps an album's own dynamics)",
+    "normalizationOff": "Off"
   },
   "stats": {
     "compare": {

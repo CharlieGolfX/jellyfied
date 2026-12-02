@@ -13,6 +13,9 @@ shown in the account menu and on the login screen.
   as a film poster to share, save or copy. The home page and the account menu lead to it.
 - A **Debug** page in the server dashboard, where administrators can open the year in review at any
   time, with their own playtime or a made-up year from the library's titles.
+- **Volume normalization** in the music player: loud songs are turned down to about the level of the
+  rest, from the loudness Jellyfin 10.9+ measures. Per song (the default), per album, or off, under
+  Account settings.
 
 ### Changed
 - Through January, playtime is kept for all of the year before instead of the last twelve months.
