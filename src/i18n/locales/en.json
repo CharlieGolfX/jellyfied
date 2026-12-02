@@ -120,7 +120,10 @@
       "version": "Version",
       "video": "Video → {codec}",
       "videoCopy": "Video copy",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "countedLibraries": "Libraries counted",
+      "countedLibrariesHint": "The numbers of films, shows, episodes and songs, and the storage per library, take in only the libraries ticked here. New libraries are counted until you untick them.",
+      "countingSome": "Counting {counted} of {total} libraries"
     },
     "debug": {
       "closed": "Closed until December",

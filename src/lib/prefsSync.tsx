@@ -19,6 +19,7 @@ export const SYNCED_KEYS = [
   'jellyfied.language',
   'jellyfied.normalization',
   'jellyfied.watchlist',
+  'jellyfied.dashboardLibraries',
 ];
 
 const ENABLED_KEY = 'jellyfied.syncPrefs';

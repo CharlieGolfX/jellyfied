@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { button, click, fill } from '@/test/dom';
 import { renderPage, type FakeServer } from '@/test/renderPage';
 import AdminRoutes from './AdminRoutes';
+import { getExcludedLibraries, setLibraryCounted } from './countedLibraries';
 
 /** Every dashboard page renders against a small server, without crashing or failing to load. */
 
@@ -137,6 +138,44 @@ describe('the server dashboard', () => {
     expect(page.text()).toContain('macOS 26.6.2');
     expect(page.text()).toContain('Arm64');
     expect(page.text()).not.toContain('X64');
+    page.unmount();
+  });
+
+  it('counts only the libraries chosen, in the numbers and the storage', async () => {
+    const libraries = [
+      { Name: 'Films', CollectionType: 'movies', ItemId: 'films', Locations: [], LibraryOptions: {} },
+      { Name: 'Kids', CollectionType: 'movies', ItemId: 'kids', Locations: [], LibraryOptions: {} },
+    ];
+    const storage = {
+      Libraries: [
+        { Id: 'films', Name: 'Films', Folders: [{ Path: '/media/films', FreeSpace: 10, UsedSpace: 5 }] },
+        { Id: 'kids', Name: 'Kids', Folders: [{ Path: '/media/kids', FreeSpace: 10, UsedSpace: 5 }] },
+      ],
+    };
+    const page = await renderPage(<AdminRoutes />, {
+      path: '/admin',
+      route: '/admin/*',
+      server: (path, init, url) => {
+        if (path === '/Library/VirtualFolders') return libraries;
+        if (path === '/System/Info/Storage') return storage;
+        if (path === '/Items/Counts') return { MovieCount: 999 };
+        if (path === '/Items' && url.searchParams.get('limit') === '0')
+          return { Items: [], TotalRecordCount: url.searchParams.get('parentId') === 'films' ? 42 : 7 };
+        return server(path, init, url);
+      },
+    });
+    await page.settle();
+    expect(page.text()).toContain('999');
+    await click(button('Libraries counted'));
+    await click(page.container.ownerDocument.querySelector<HTMLInputElement>('[role="dialog"] label:nth-of-type(2) input')!);
+    await page.settle();
+    expect(getExcludedLibraries()).toEqual(['kids']);
+    expect(page.text()).toContain('Counting 1 of 2 libraries');
+    expect(page.text()).toContain('42');
+    expect(page.text()).not.toContain('999');
+    expect(page.text()).toContain('/media/films');
+    expect(page.text()).not.toContain('/media/kids');
+    setLibraryCounted('kids', true);
     page.unmount();
   });
 

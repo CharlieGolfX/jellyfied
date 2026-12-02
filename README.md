@@ -171,7 +171,8 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 
 **Server dashboard (administrators)**
 - Dashboard: active streams with transcode details and remote pause/stop/message, active devices,
-  library counts, storage, running tasks, recent activity, scan/restart/shutdown.
+  library counts, storage, running tasks, recent activity, scan/restart/shutdown. "Libraries counted"
+  chooses which libraries the counts and storage take in.
 - General settings, Users (create, delete, permissions, library access, passwords, and parental
   controls: highest allowed rating, unrated items, allowed and blocked tags, access schedule),
   Libraries (add with a server-side folder browser, rename, add/remove folders, scan, refresh metadata, remove),

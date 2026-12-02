@@ -19,6 +19,9 @@ shown in the account menu and on the login screen.
 - **Play later**: put films, shows and episodes aside from their menu (or the bookmark button on
   their page) and find them in a Play later row on the home page. It follows your account like your
   other preferences, and what you have watched leaves the list by itself.
+- **Libraries counted** on the dashboard: choose which libraries the numbers of films, shows,
+  episodes and songs, and the storage per library, take in, for example to leave out a library that
+  holds copies of another. New libraries count until they are unticked.
 - **Find subtitles**: search the server's subtitle providers (OpenSubtitles and other plugins) for a
   film or episode, from its menu or from the player's subtitle menu, and download one. From the
   player, the new subtitle is switched on once the server has added it. Needs administrator rights

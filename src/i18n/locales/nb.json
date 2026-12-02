@@ -120,7 +120,10 @@
       "version": "Versjon",
       "video": "Video → {codec}",
       "videoCopy": "Video kopieres",
-      "viewAll": "Vis alle"
+      "viewAll": "Vis alle",
+      "countedLibraries": "Biblioteker som telles",
+      "countedLibrariesHint": "Antall filmer, serier, episoder og sanger, og lagringen per bibliotek, tar bare med bibliotekene som er krysset av her. Nye biblioteker telles til du fjerner krysset.",
+      "countingSome": "Teller {counted} av {total} biblioteker"
     },
     "debug": {
       "closed": "Stengt til desember",
