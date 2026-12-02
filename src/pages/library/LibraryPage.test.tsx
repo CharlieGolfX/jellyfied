@@ -77,10 +77,16 @@ describe('a library', () => {
     async (collection) => {
       type = collection;
       const page = await open('');
-      await page.settle();
+      // Live TV's page is loaded on demand, which can take longer than a fixed wait when the whole suite runs.
+      await vi.waitFor(
+        async () => {
+          await page.settle();
+          expect(page.text()).toContain(collection === 'livetv' ? 'Channels' : 'My library');
+        },
+        { timeout: 5000 },
+      );
       expect(page.crashes).toEqual([]);
       expect(page.container.querySelector('.text-danger')).toBeNull();
-      expect(page.text()).toContain(collection === 'livetv' ? 'Channels' : 'My library');
       page.unmount();
     },
   );

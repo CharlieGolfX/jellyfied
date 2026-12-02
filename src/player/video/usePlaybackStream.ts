@@ -335,6 +335,8 @@ export function usePlaybackStream({
     if (content !== 'styled') return;
     clearSubtitles();
     void showSubtitle(track, loadToken.current, reload);
+    // `inPip` is read through a ref in subtitleModeOf, but a change to it is what this effect is for.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [inPip, airPlay, audioDelayed, load, maxBitrate, subtitleModeOf, showSubtitle, clearSubtitles, videoRef]);
 
   // SyncPlay: hand the video element to the group manager for as long as this player is open.

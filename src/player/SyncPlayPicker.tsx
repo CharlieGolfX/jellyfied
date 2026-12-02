@@ -83,6 +83,8 @@ function Wheel({
   const slices = useMemo(() => wheelSlices(entries), [entries]);
   const target = spin ? finalRotation(slices, spin) : 0;
 
+  // The spin itself is what restarts the animation, not every new answer from the server.
+  // oxlint-disable react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const g = ref.current;
     if (!g) return;
@@ -102,9 +104,8 @@ function Wheel({
     // Everyone's wheel is at the same place: one that only now heard of the spin starts part-way.
     animation.currentTime = Math.min(SPIN_MS, Math.max(0, elapsed));
     return () => animation.cancel();
-    // The spin itself is what restarts the animation, not every new answer from the server.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [spin?.round, target]);
+  // oxlint-enable react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
   return (
     <svg viewBox={`0 0 ${SIZE} ${SIZE + 14}`} className="mx-auto w-full max-w-[300px]" role="img" aria-label={t('player.picker.wheel')}>
@@ -396,15 +397,14 @@ export function SyncPlayPicker() {
   const localPlay = useLocalPlay();
   const state = picker.available ? picker.data : undefined;
   const groupId = picker.groupId;
-  const [showing, setShowing] = useState<PickerSpin | null>(null);
+  // The spin on show, with the group it belongs to: leaving the group puts it away.
+  const [shown, setShown] = useState<{ groupId: string; spin: PickerSpin } | null>(null);
+  const showing = shown && shown.groupId === groupId ? shown.spin : null;
   const [now, setNow] = useState(() => Date.now());
 
   // Leaving the group closes the window.
   useEffect(() => {
-    if (!groupId) {
-      setPickerOpen(false);
-      setShowing(null);
-    }
+    if (!groupId) setPickerOpen(false);
   }, [groupId]);
 
   // Deleted by its creator: leave it. Jellyfin ends the group once its last member is gone.
@@ -423,12 +423,13 @@ export function SyncPlayPicker() {
 
   // Whoever is alone in a new group made it, and keeps the right to spin by hand.
   const claim = state && !state.claimed && state.participants.length === 1;
+  // Once each time this member finds themselves alone in a group. `act` is a new object on every
+  // render, and claiming again with each one would send a request per render until the answer comes.
+  // oxlint-disable react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   useEffect(() => {
     if (claim) act.mutate({ action: 'claim' });
-    // Once each time this member finds themselves alone in a group. `act` is a new object on every
-    // render, and claiming again with each one would send a request per render until the answer comes.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [claim, groupId]);
+  // oxlint-enable react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
   // A new spin: open the window and watch it, unless this tab has already seen it or it is long over.
   const spin = state?.spin ?? null;
@@ -438,7 +439,9 @@ export function SyncPlayPicker() {
     if (!spin || !groupId || spinSeen(groupId, spin.round)) return;
     markSpinSeen(groupId, spin.round);
     if (Date.now() + clockOffset - spin.at > SPIN_MS + WINNER_MS + 10_000) return;
-    setShowing(spin);
+    // The spin comes from the server's latest answer, and is shown once even when that answer changes.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setShown({ groupId, spin });
     setPickerOpen(true);
   }, [spin, groupId, clockOffset]);
 
@@ -456,7 +459,7 @@ export function SyncPlayPicker() {
     } catch (err) {
       toast.error(err);
     } finally {
-      setShowing(null);
+      setShown(null);
       setPickerOpen(false);
     }
   });
