@@ -2,7 +2,8 @@ import type { JellyfinApi } from '@/api/client';
 import { ApiError } from '@/api/client';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { appPath } from './basePath';
-import { backfillPlays, readPlaytimeSetting, syncPlaytime, type Playtime } from './playtime';
+import { backfillPlays, parseDay, readPlaytimeSetting, syncPlaytime, type Playtime } from './playtime';
+import { excludeFromPlaytime, playedInLibraries, readExcludedLibraries } from './statsExclusions';
 import { missedPlays, RANGES, summarize, watchStats, type Range, type StatsSummary } from './watchStats';
 import { readString, writeString } from '@/lib/storage';
 
@@ -75,7 +76,20 @@ export async function loadStatsSource(api: JellyfinApi, userId: string, signal?:
       /* the stats are fine without */
     }
   }
-  const seriesIds = [...new Set(items.map((i) => i.SeriesId).filter((id): id is string => Boolean(id)))];
+  // What an administrator has left out of everyone's stats. Only this copy changes: the account's
+  // playtime keeps everything, so putting a library back brings its titles back.
+  const { excluded } = await readExcludedLibraries(api);
+  const oldest = Object.keys(playtime.days).sort()[0];
+  if (excluded.length && ids.length && oldest) {
+    // A day early, so no time zone puts a play from the first day before it.
+    const since = new Date(parseDay(oldest).getTime() - 86_400_000).toISOString();
+    const left = await playedInLibraries(api, userId, excluded, byId, since, signal);
+    if (left.size) {
+      playtime = excludeFromPlaytime(playtime, left);
+      for (const id of left) byId.delete(id);
+    }
+  }
+  const seriesIds = [...new Set([...byId.values()].map((i) => i.SeriesId).filter((id): id is string => Boolean(id)))];
   const series: BaseItemDto[] = [];
   for (let i = 0; i < seriesIds.length; i += 100) {
     const chunk = seriesIds.slice(i, i + 100);

@@ -138,10 +138,12 @@ fi
 DATA_DIR="${JELLYFIED_DATA_DIR:-/var/lib/jellyfied}"
 PICKER_STATE=""
 STATS_STATE=""
+SETTINGS_STATE=""
 if [ -n "$JELLYFIN_URL" ]; then
   if mkdir -p "$DATA_DIR" 2>/dev/null && [ -w "$DATA_DIR" ]; then
     PICKER_STATE=" state=${DATA_DIR}/syncplay-picker.json"
     STATS_STATE=" state=${DATA_DIR}/stats-compare.json"
+    SETTINGS_STATE=" state=${DATA_DIR}/stats-settings.json"
     log "SyncPlay picker and stats comparisons kept in ${DATA_DIR}"
   else
     log "SyncPlay picker and stats comparisons kept in memory only: ${DATA_DIR} is not writable"
@@ -283,6 +285,17 @@ if [ -n "$JELLYFIN_URL" ]; then
         js_content stats.serve;
     }
 
+    # Which libraries Your stats and the year in review leave out: read by everyone signed in,
+    # changed by administrators (/etc/nginx/njs/stats-compare.js).
+    location = /jellyfied-api/stats/settings {
+        limit_req zone=jellyfied_picker burst=20 nodelay;
+        limit_req_status 429;
+        client_max_body_size 16k;
+        add_header Cache-Control \"no-store\" always;
+        include ${HEADERS};
+        js_content stats.serveSettings;
+    }
+
     # How the picker asks Jellyfin who is calling and whether they are in the group: with the
     # caller's own headers, so with their own token and rights.
     location ~ ^/_jellyfied_jellyfin(?<jellyfin_sub>/.*)\$ {
@@ -368,6 +381,8 @@ js_shared_dict_zone zone=jellyfied_syncplay:4m timeout=24h evict${PICKER_STATE};
 # The stats summaries of those who take part in comparisons, forgotten a month after their last.
 js_import stats from stats-compare.js;
 js_shared_dict_zone zone=jellyfied_stats:2m timeout=30d evict${STATS_STATE};
+# The administrators' choice of libraries the stats leave out: kept until changed.
+js_shared_dict_zone zone=jellyfied_settings:64k${SETTINGS_STATE};
 limit_req_zone \$binary_remote_addr zone=jellyfied_picker:1m rate=10r/s;
 
 server {

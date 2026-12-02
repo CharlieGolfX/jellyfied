@@ -120,10 +120,7 @@
       "version": "Versión",
       "video": "Vídeo → {codec}",
       "videoCopy": "Copia de vídeo",
-      "viewAll": "Ver todo",
-      "countedLibraries": "Bibliotecas contadas",
-      "countedLibrariesHint": "El número de películas, series, episodios y canciones, y el almacenamiento por biblioteca, solo incluyen las bibliotecas marcadas aquí. Las bibliotecas nuevas se cuentan hasta que las desmarques.",
-      "countingSome": "Contando {counted} de {total} bibliotecas"
+      "viewAll": "Ver todo"
     },
     "debug": {
       "closed": "Cerrado hasta diciembre",
@@ -253,7 +250,11 @@
       "scanningAllLibraries": "Analizando todas las bibliotecas",
       "scanningLabel": "Analizando…",
       "scanningLibrary": "Analizando {name}",
-      "shows": "Series"
+      "shows": "Series",
+      "inUserStats": "Se cuenta en las estadísticas de los usuarios",
+      "inUserStatsHint": "El tiempo visto en Tus estadísticas y en el resumen del año, para todos los usuarios. El panel del servidor siempre la cuenta.",
+      "countedInStats": "{name} vuelve a contarse en las estadísticas de los usuarios",
+      "leftOutOfStats": "{name} queda fuera de las estadísticas de los usuarios"
     },
     "logs": {
       "download": "Descargar",

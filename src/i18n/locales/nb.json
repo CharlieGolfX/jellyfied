@@ -120,10 +120,7 @@
       "version": "Versjon",
       "video": "Video → {codec}",
       "videoCopy": "Video kopieres",
-      "viewAll": "Vis alle",
-      "countedLibraries": "Biblioteker som telles",
-      "countedLibrariesHint": "Antall filmer, serier, episoder og sanger, og lagringen per bibliotek, tar bare med bibliotekene som er krysset av her. Nye biblioteker telles til du fjerner krysset.",
-      "countingSome": "Teller {counted} av {total} biblioteker"
+      "viewAll": "Vis alle"
     },
     "debug": {
       "closed": "Stengt til desember",
@@ -253,7 +250,11 @@
       "scanningAllLibraries": "Skanner alle biblioteker",
       "scanningLabel": "Skanner…",
       "scanningLibrary": "Skanner {name}",
-      "shows": "Serier"
+      "shows": "Serier",
+      "inUserStats": "Telles med i brukernes statistikk",
+      "inUserStatsHint": "Tid sett i Din statistikk og årsoppsummeringen, for alle brukere. Serverens kontrollpanel teller den alltid.",
+      "countedInStats": "{name} telles med i brukernes statistikk igjen",
+      "leftOutOfStats": "{name} holdes utenfor brukernes statistikk"
     },
     "logs": {
       "download": "Last ned",

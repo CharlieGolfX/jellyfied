@@ -138,7 +138,68 @@ async function handle(opts) {
   };
 }
 
+// ---- Libraries left out of the stats ---------------------------------------
+
+const LIBRARY_ID = /^[0-9a-f]{32}$/;
+const MAX_LIBRARIES = 200;
+
+/**
+ * Which libraries Your stats and the year in review leave out, the same for every user of the
+ * server, so it has to be kept somewhere they can all read: here. Everyone signed in reads it (GET),
+ * only an administrator changes it (PUT, with `excludedLibraries`).
+ */
+async function handleSettings(opts) {
+  const me = await opts.jellyfin.me();
+  if (!me || !me.Id) return fail(401, 'notSignedIn', 'Not signed in');
+  if (opts.method === 'PUT') {
+    if (!me.Policy || !me.Policy.IsAdministrator) return fail(403, 'notAdmin', 'Only administrators can change this');
+    const list = (opts.body && Array.isArray(opts.body.excludedLibraries) ? opts.body.excludedLibraries : [])
+      .map((id) =>
+        String(id || '')
+          .replace(/-/g, '')
+          .toLowerCase(),
+      )
+      .filter((id, i, all) => LIBRARY_ID.test(id) && all.indexOf(id) === i)
+      .slice(0, MAX_LIBRARIES);
+    opts.store.set('excludedLibraries', JSON.stringify(list));
+  } else if (opts.method !== 'GET') {
+    return fail(405, 'method', 'GET or PUT');
+  }
+  const saved = readJson(opts.store.get('excludedLibraries'));
+  return { status: 200, body: { excludedLibraries: Array.isArray(saved) ? saved : [] } };
+}
+
 // ---- nginx -----------------------------------------------------------------
+
+function whoIsCalling(r) {
+  return async () => {
+    const reply = await r.subrequest('/_jellyfied_jellyfin/Users/Me', { method: 'GET' });
+    return reply.status === 200 ? readJson(reply.responseText) : null;
+  };
+}
+
+function send(r, result) {
+  r.headersOut['Content-Type'] = 'application/json';
+  r.headersOut['Cache-Control'] = 'no-store';
+  r.return(result.status, JSON.stringify(result.body));
+}
+
+async function serveSettings(r) {
+  const dict = ngx.shared.jellyfied_settings;
+  let result;
+  try {
+    result = await handleSettings({
+      store: { get: (k) => dict.get(k), set: (k, v) => dict.set(k, v) },
+      method: r.method,
+      body: r.method === 'PUT' ? readJson(r.requestText) : null,
+      jellyfin: { me: whoIsCalling(r) },
+    });
+  } catch (e) {
+    r.error('stats settings: ' + e);
+    result = fail(500, 'failed', 'Something went wrong');
+  }
+  send(r, result);
+}
 
 async function serve(r) {
   const dict = ngx.shared.jellyfied_stats;
@@ -161,20 +222,13 @@ async function serve(r) {
           .createHash('sha256')
           .update('jellyfied-stats:' + id)
           .digest('hex'),
-      jellyfin: {
-        me: async () => {
-          const reply = await r.subrequest('/_jellyfied_jellyfin/Users/Me', { method: 'GET' });
-          return reply.status === 200 ? readJson(reply.responseText) : null;
-        },
-      },
+      jellyfin: { me: whoIsCalling(r) },
     });
   } catch (e) {
     r.error('stats compare: ' + e);
     result = fail(500, 'failed', 'Something went wrong');
   }
-  r.headersOut['Content-Type'] = 'application/json';
-  r.headersOut['Cache-Control'] = 'no-store';
-  r.return(result.status, JSON.stringify(result.body));
+  send(r, result);
 }
 
-export default { handle, serve };
+export default { handle, serve, handleSettings, serveSettings };

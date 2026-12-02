@@ -1,18 +1,5 @@
 import clsx from 'clsx';
-import {
-  Film,
-  HardDrive,
-  MessageSquare,
-  Music,
-  Pause,
-  Play,
-  Power,
-  RefreshCw,
-  RotateCcw,
-  SlidersHorizontal,
-  Square,
-  Tv,
-} from 'lucide-react';
+import { Film, HardDrive, MessageSquare, Music, Pause, Play, Power, RefreshCw, RotateCcw, Square, Tv } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,19 +13,17 @@ import type {
   SystemInfo,
   SystemStorage,
   TaskInfo,
-  VirtualFolderInfo,
 } from '@/api/types';
 import { useApi } from '@/auth/AuthProvider';
 import { Avatar } from '@/components/layout/UserMenu';
 import { Button } from '@/components/ui/Button';
-import { Checkbox, Field, Input } from '@/components/ui/Form';
+import { Field, Input } from '@/components/ui/Form';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
 import { Img } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { episodeLabel, formatBitrate, formatBytes, formatClock, formatNumber, formatRelative, ticksToSeconds } from '@/lib/format';
 import { Card } from '@/components/ui/Card';
 import { useServerSystem } from './serverSystem';
-import { countLibraries, isExcluded, setLibraryCounted, useExcludedLibraries } from './countedLibraries';
 import { AdminPage, StatusPill } from './shared';
 import { t } from '@/i18n';
 
@@ -223,55 +208,12 @@ function Stat({ icon, label, value }: { icon: ReactNode; label: string; value?: 
   );
 }
 
-/** Dialog to choose which libraries the dashboard's numbers take in. */
-function CountedLibraries({ libraries, onClose }: { libraries: VirtualFolderInfo[]; onClose: () => void }) {
-  const excluded = useExcludedLibraries();
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      size="sm"
-      title={t('admin.dashboard.countedLibraries')}
-      footer={
-        <Button variant="primary" onClick={onClose}>
-          {t('home.done')}
-        </Button>
-      }
-    >
-      <p className="mb-2 text-sm text-muted">{t('admin.dashboard.countedLibrariesHint')}</p>
-      {libraries.map((lib) => (
-        <Checkbox
-          key={lib.ItemId}
-          label={lib.Name}
-          checked={!excluded.includes(lib.ItemId)}
-          onChange={(counted) => setLibraryCounted(lib.ItemId, counted)}
-        />
-      ))}
-    </Modal>
-  );
-}
-
 export default function DashboardPage() {
   const api = useApi();
   const toast = useToast();
   const sessions = useSessions();
   const info = useQuery({ queryKey: ['admin', 'sysinfo'], queryFn: () => api.get<SystemInfo>('/System/Info'), refetchInterval: 30_000 });
-  const libraries = useQuery({
-    queryKey: ['admin', 'libraries'],
-    queryFn: () => api.get<VirtualFolderInfo[]>('/Library/VirtualFolders'),
-  });
-  const excluded = useExcludedLibraries();
-  // Only a list counts: the numbers must not take the dashboard down with them.
-  const allLibraries = Array.isArray(libraries.data) ? libraries.data : [];
-  const counted = allLibraries.filter((lib) => !excluded.includes(lib.ItemId));
-  // Jellyfin's own counts cover every library; with some left out, the rest are counted one by one.
-  const selective = counted.length < allLibraries.length;
-  const counts = useQuery({
-    queryKey: ['admin', 'counts', selective ? counted.map((l) => l.ItemId) : 'all'],
-    queryFn: () => (selective ? countLibraries(api, counted) : api.get<ItemCounts>('/Items/Counts')),
-    enabled: libraries.isSuccess || libraries.isError,
-  });
-  const [choosingLibraries, setChoosingLibraries] = useState(false);
+  const counts = useQuery({ queryKey: ['admin', 'counts'], queryFn: () => api.get<ItemCounts>('/Items/Counts') });
   const storage = useQuery({
     queryKey: ['admin', 'storage'],
     queryFn: () => api.get<SystemStorage>('/System/Info/Storage'),
@@ -337,15 +279,6 @@ export default function DashboardPage() {
         <div className="rounded-md bg-info/10 px-4 py-3 text-sm text-info ring-1 ring-info/30">{t('admin.dashboard.updateAvailable')}</div>
       )}
 
-      <div className="-mb-2 flex items-center justify-end gap-2 text-xs text-muted">
-        {selective && <span>{t('admin.dashboard.countingSome', { counted: counted.length, total: allLibraries.length })}</span>}
-        {allLibraries.length > 1 && (
-          <Button variant="ghost" size="sm" icon={<SlidersHorizontal size={14} />} onClick={() => setChoosingLibraries(true)}>
-            {t('admin.dashboard.countedLibraries')}
-          </Button>
-        )}
-      </div>
-      {choosingLibraries && <CountedLibraries libraries={allLibraries} onClose={() => setChoosingLibraries(false)} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<Film size={18} />} label={t('common.movies')} value={counts.data?.MovieCount} />
         <Stat icon={<Tv size={18} />} label={t('admin.dashboard.shows')} value={counts.data?.SeriesCount} />
@@ -481,7 +414,7 @@ export default function DashboardPage() {
                 <StorageBar label={t('admin.dashboard.programData')} folder={storage.data.ProgramDataFolder} />
                 <StorageBar label={t('admin.dashboard.cache')} folder={storage.data.CacheFolder} />
                 <StorageBar label={t('admin.dashboard.transcodes')} folder={storage.data.TranscodingTempFolder} />
-                {storage.data.Libraries?.filter((lib) => !isExcluded(excluded, lib.Id)).map((lib) =>
+                {storage.data.Libraries?.map((lib) =>
                   lib.Folders.map((f, i) => <StorageBar key={`${lib.Id}-${i}`} label={lib.Name} folder={f} />),
                 )}
               </div>

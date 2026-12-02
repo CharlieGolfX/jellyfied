@@ -19,8 +19,11 @@ function check(name, ok, detail = '') {
 // ---- The stand-in server: answers every request with what it was asked, and accepts WebSockets.
 // With the token "member", it is a user who is in every SyncPlay group, for the picker.
 const MEMBER = { Id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', Name: 'tester' };
+// With the token "admin", an administrator.
+const ADMIN = { Id: 'cccccccccccccccccccccccccccccccc', Name: 'boss', Policy: { IsAdministrator: true } };
 const upstream = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' });
+  if ((req.headers.authorization ?? '').includes('Token="admin"') && req.url === '/Users/Me') return res.end(JSON.stringify(ADMIN));
   if ((req.headers.authorization ?? '').includes('Token="member"')) {
     if (req.url === '/Users/Me') return res.end(JSON.stringify(MEMBER));
     if (req.url.startsWith('/SyncPlay/')) return res.end(JSON.stringify({ Participants: [MEMBER.Name] }));
@@ -190,6 +193,15 @@ await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}
     (await fetch(stats, { headers: { Authorization: 'MediaBrowser Token="t"' } })).status === 401,
   );
   check('the picker takes a request from a member', claimed.claimed === true, JSON.stringify(claimed));
+  const settings = `${origin}/jellyfied-api/stats/settings`;
+  const admin = { Authorization: 'MediaBrowser Token="admin"', 'Content-Type': 'application/json' };
+  const library = 'dddddddddddddddddddddddddddddddd';
+  const notAdmin = await fetch(settings, { method: 'PUT', headers, body: JSON.stringify({ excludedLibraries: [library] }) });
+  check('only an administrator can leave libraries out of the stats', notAdmin.status === 403, String(notAdmin.status));
+  const saved = await fetch(settings, { method: 'PUT', headers: admin, body: JSON.stringify({ excludedLibraries: [library] }) }).then((r) =>
+    r.json(),
+  );
+  check('an administrator can', saved.excludedLibraries?.[0] === library, JSON.stringify(saved));
   docker('restart', name);
   let after = null;
   for (let i = 0; i < 40 && !after; i++) {
@@ -205,6 +217,15 @@ await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}
     () => null,
   );
   check('so are the stats summaries', statsAfter?.joined === true && statsAfter?.participants === 1, JSON.stringify(statsAfter));
+  const settingsAfter = await fetch(`${origin}/jellyfied-api/stats/settings`, { headers }).then(
+    (r) => r.json(),
+    () => null,
+  );
+  check(
+    'and every user reads the libraries left out',
+    settingsAfter?.excludedLibraries?.[0] === 'dddddddddddddddddddddddddddddddd',
+    JSON.stringify(settingsAfter),
+  );
 });
 
 console.log(`\n${image}: trusting no proxies`);

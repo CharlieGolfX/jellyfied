@@ -18,6 +18,9 @@
   "jellyfied"). Playing in other Jellyfin apps, and marking something as watched, adds nothing.
   Jellyfin itself keeps no such record; the Playback Reporting plugin does, for all apps, but only
   administrators can read it.
+- Leaving libraries out of users' stats needs the container too, which keeps the administrators'
+  choice for everyone (`/var/lib/jellyfied`). It applies to films, episodes and other videos;
+  music time is only kept per day, not per song, so music libraries always count.
 - Comparing your stats with others needs the container, like the SyncPlay picker. Those who take
   part share totals and time per genre for each period, never titles, with the container, which
   keeps them under a one-way hash of the user id and only ever tells each person about

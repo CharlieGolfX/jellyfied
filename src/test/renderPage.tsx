@@ -44,7 +44,8 @@ export async function renderPage(
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init?: RequestInit) => {
-      const url = new URL(String(input));
+      // Relative addresses are Jellyfied's own container (/jellyfied-api/…).
+      const url = new URL(String(input), window.location.href);
       const p = url.pathname;
       requests.push({ method: init?.method ?? 'GET', path: p, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       const own = respond?.(url, init);

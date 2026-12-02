@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { button, click, fill } from '@/test/dom';
 import { renderPage, type FakeServer } from '@/test/renderPage';
 import AdminRoutes from './AdminRoutes';
-import { getExcludedLibraries, setLibraryCounted } from './countedLibraries';
 
 /** Every dashboard page renders against a small server, without crashing or failing to load. */
 
@@ -141,54 +140,34 @@ describe('the server dashboard', () => {
     page.unmount();
   });
 
-  it('counts only the libraries chosen, in the numbers and the storage', async () => {
-    const libraries = [
-      { Name: 'Films', CollectionType: 'movies', ItemId: 'films', Locations: [], LibraryOptions: {} },
-      { Name: 'Kids', CollectionType: 'movies', ItemId: 'kids', Locations: [], LibraryOptions: {} },
-    ];
-    const storage = {
-      Libraries: [
-        { Id: 'films', Name: 'Films', Folders: [{ Path: '/media/films', FreeSpace: 10, UsedSpace: 5 }] },
-        { Id: 'kids', Name: 'Kids', Folders: [{ Path: '/media/kids', FreeSpace: 10, UsedSpace: 5 }] },
-      ],
-    };
+  it("leaves a library out of users' stats, with the container keeping the choice", async () => {
+    let excluded: string[] = [];
     const page = await renderPage(<AdminRoutes />, {
-      path: '/admin',
+      path: '/admin/libraries',
       route: '/admin/*',
       server: (path, init, url) => {
-        if (path === '/Library/VirtualFolders') return libraries;
-        if (path === '/System/Info/Storage') return storage;
-        if (path === '/Items/Counts') return { MovieCount: 999 };
-        if (path === '/Items' && url.searchParams.get('limit') === '0')
-          return { Items: [], TotalRecordCount: url.searchParams.get('parentId') === 'films' ? 42 : 7 };
+        if (path === '/jellyfied-api/stats/settings') {
+          if (init?.method === 'PUT') excluded = (JSON.parse(String(init.body)) as { excludedLibraries: string[] }).excludedLibraries;
+          return { excludedLibraries: excluded };
+        }
         return server(path, init, url);
       },
     });
     await page.settle();
-    expect(page.text()).toContain('999');
-    await click(button('Libraries counted'));
-    await click(page.container.ownerDocument.querySelector<HTMLInputElement>('[role="dialog"] label:nth-of-type(2) input')!);
+    const toggle = page.container.querySelector<HTMLInputElement>('input[type="checkbox"], [role="switch"]')!;
+    expect(page.text()).toContain("Counted in users' stats");
+    await click(toggle);
     await page.settle();
-    expect(getExcludedLibraries()).toEqual(['kids']);
-    expect(page.text()).toContain('Counting 1 of 2 libraries');
-    expect(page.text()).toContain('42');
-    expect(page.text()).not.toContain('999');
-    expect(page.text()).toContain('/media/films');
-    expect(page.text()).not.toContain('/media/kids');
-    setLibraryCounted('kids', true);
+    expect(excluded).toEqual(['lib-1']);
+    expect(document.body.textContent).toContain("Movies is left out of users' stats");
     page.unmount();
   });
 
-  it('still shows the numbers when the library list is not what was expected', async () => {
-    const page = await renderPage(<AdminRoutes />, {
-      path: '/admin',
-      route: '/admin/*',
-      server: (path, init, url) =>
-        path === '/Library/VirtualFolders' ? { Items: [] } : path === '/Items/Counts' ? { MovieCount: 31 } : server(path, init, url),
-    });
+  it('offers no such choice without the container', async () => {
+    const page = await renderPage(<AdminRoutes />, { path: '/admin/libraries', route: '/admin/*', server });
     await page.settle();
-    expect(page.crashes).toEqual([]);
-    expect(page.text()).toContain('31');
+    expect(page.text()).toContain('/media/movies');
+    expect(page.text()).not.toContain("Counted in users' stats");
     page.unmount();
   });
 

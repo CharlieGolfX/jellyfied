@@ -120,10 +120,7 @@
       "version": "Version",
       "video": "Video → {codec}",
       "videoCopy": "Video copy",
-      "viewAll": "View all",
-      "countedLibraries": "Libraries counted",
-      "countedLibrariesHint": "The numbers of films, shows, episodes and songs, and the storage per library, take in only the libraries ticked here. New libraries are counted until you untick them.",
-      "countingSome": "Counting {counted} of {total} libraries"
+      "viewAll": "View all"
     },
     "debug": {
       "closed": "Closed until December",
@@ -253,7 +250,11 @@
       "scanningAllLibraries": "Scanning all libraries",
       "scanningLabel": "Scanning…",
       "scanningLibrary": "Scanning {name}",
-      "shows": "Shows"
+      "shows": "Shows",
+      "inUserStats": "Counted in users' stats",
+      "inUserStatsHint": "Time watched in Your stats and the year in review, for every user. The server dashboard always counts it.",
+      "countedInStats": "{name} is counted in users' stats again",
+      "leftOutOfStats": "{name} is left out of users' stats"
     },
     "logs": {
       "download": "Download",

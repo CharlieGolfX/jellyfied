@@ -21,6 +21,9 @@ test.skip(
   'set E2E_USERNAME, E2E_FRIEND_USERNAME and E2E_THIRD_USERNAME (and passwords) to run',
 );
 
+// The tests share the accounts' playtime, so one at a time.
+test.describe.configure({ mode: 'serial' });
+
 async function signedIn(browser: Browser, account: { name?: string; password: string }): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/');
@@ -104,5 +107,95 @@ test('people who choose to compare are told how they compare, and nothing about 
         .catch(() => {});
     }
     await Promise.allSettled(pages.map((p) => p.context().close()));
+  }
+});
+
+test("a library the administrator leaves out no longer counts in a user's stats", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const [admin, user] = await Promise.all([signedIn(browser, accounts[0]), signedIn(browser, accounts[1])]);
+  /** Puts the account's playtime at two hours of a film and three of an episode today. */
+  const seedFilmAndEpisode = (page: Page) =>
+    page.evaluate(async () => {
+      const s = JSON.parse(localStorage.getItem('jellyfied.session')!) as { serverUrl: string; accessToken: string; userId: string };
+      const headers = {
+        Authorization: `MediaBrowser Client="Jellyfied e2e", Device="e2e", DeviceId="e2e-stats", Version="1", Token="${s.accessToken}"`,
+        'Content-Type': 'application/json',
+      };
+      const first = async (type: string) => {
+        const q = new URLSearchParams({ userId: s.userId, includeItemTypes: type, recursive: 'true', sortBy: 'SortName', limit: '1' });
+        return ((await (await fetch(`${s.serverUrl}/Items?${q}`, { headers })).json()) as { Items: { Id: string }[] }).Items[0].Id;
+      };
+      const [film, episode] = [await first('Movie'), await first('Episode')];
+      // As playing them would: the server notes when each was played.
+      for (const id of [film, episode]) await fetch(`${s.serverUrl}/UserPlayedItems/${id}?userId=${s.userId}`, { method: 'POST', headers });
+      const d = new Date();
+      const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const playtime = {
+        version: 2,
+        since: today,
+        backfilled: true,
+        days: { [today]: { v: 5 * 3600, a: 0, i: { [film]: [2 * 3600, 1, 2 * 3600], [episode]: [3 * 3600, 1, 3 * 3600] } } },
+      };
+      const prefs = `${s.serverUrl}/DisplayPreferences/jellyfied-playtime?userId=${s.userId}&client=jellyfied`;
+      const dto = await (await fetch(prefs, { headers })).json();
+      await fetch(prefs, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...dto, CustomPrefs: { playtime: JSON.stringify(playtime) } }),
+      });
+    });
+  const showsSwitch = () =>
+    admin
+      .locator('div.rounded-lg')
+      .filter({ has: admin.getByText('Shows', { exact: true }) })
+      .getByLabel("Counted in users' stats");
+  try {
+    await seedFilmAndEpisode(user);
+    await user.goto('/stats?range=7d');
+    await expect(user.getByText('Time watched').locator('..')).toContainText('5 hr');
+
+    await admin.goto('/admin/libraries');
+    await expect(showsSwitch()).toBeChecked();
+    // The switch follows what the container has kept, so it turns once that has been saved.
+    await showsSwitch().click();
+    await expect(admin.getByText("Shows is left out of users' stats")).toBeVisible();
+    await expect(showsSwitch()).not.toBeChecked();
+
+    await user.reload();
+    await expect(user.getByText('Time watched').locator('..')).toContainText('2 hr');
+    await expect(user.getByText('Episodes').locator('..')).toContainText('0');
+
+    // Marked unplayed, the server forgets when the episode was played: it is still left out.
+    await user.evaluate(async () => {
+      const s = JSON.parse(localStorage.getItem('jellyfied.session')!) as { serverUrl: string; accessToken: string; userId: string };
+      const headers = {
+        Authorization: `MediaBrowser Client="Jellyfied e2e", Device="e2e", DeviceId="e2e-stats", Version="1", Token="${s.accessToken}"`,
+      };
+      const q = new URLSearchParams({ userId: s.userId, includeItemTypes: 'Episode', recursive: 'true', sortBy: 'SortName', limit: '1' });
+      const episode = ((await (await fetch(`${s.serverUrl}/Items?${q}`, { headers })).json()) as { Items: { Id: string }[] }).Items[0].Id;
+      await fetch(`${s.serverUrl}/UserPlayedItems/${episode}?userId=${s.userId}`, { method: 'DELETE', headers });
+    });
+    await user.reload();
+    await expect(user.getByText('Time watched').locator('..')).toContainText('2 hr');
+
+    await showsSwitch().click();
+    await expect(showsSwitch()).toBeChecked();
+    await user.reload();
+    await expect(user.getByText('Time watched').locator('..')).toContainText('5 hr');
+  } finally {
+    await admin
+      .evaluate(() => {
+        const s = JSON.parse(localStorage.getItem('jellyfied.session')!) as { accessToken: string };
+        return fetch('/jellyfied-api/stats/settings', {
+          method: 'PUT',
+          headers: {
+            Authorization: `MediaBrowser Client="Jellyfied e2e", Device="e2e", DeviceId="e2e-stats", Version="1", Token="${s.accessToken}"`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ excludedLibraries: [] }),
+        });
+      })
+      .catch(() => {});
+    await Promise.allSettled([admin, user].map((p) => p.context().close()));
   }
 });

@@ -19,7 +19,6 @@ export const SYNCED_KEYS = [
   'jellyfied.language',
   'jellyfied.normalization',
   'jellyfied.watchlist',
-  'jellyfied.dashboardLibraries',
   'jellyfied.notificationsSeen',
 ];
 

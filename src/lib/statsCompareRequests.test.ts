@@ -30,6 +30,8 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
+      // Which libraries the stats leave out: none here (see statsExclusions.test.ts).
+      if (url.endsWith('/jellyfied-api/stats/settings')) return Response.json({ excludedLibraries: [] });
       asked.push({
         method: init.method!,
         url,

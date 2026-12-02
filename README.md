@@ -176,8 +176,7 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 
 **Server dashboard (administrators)**
 - Dashboard: active streams with transcode details and remote pause/stop/message, active devices,
-  library counts, storage, running tasks, recent activity, scan/restart/shutdown. "Libraries counted"
-  chooses which libraries the counts and storage take in.
+  library counts, storage, running tasks, recent activity, scan/restart/shutdown.
 - General settings, Users (create, delete, permissions, library access, passwords, and parental
   controls: highest allowed rating, unrated items, allowed and blocked tags, access schedule),
   Libraries (add with a server-side folder browser, rename, add/remove folders, scan, refresh metadata, remove),
@@ -209,7 +208,8 @@ The posters and descriptions are what the Jellyfin server fetched for them from
   time actually played in Jellyfied counts (in any browser, saved with your account for a year);
   marking something as watched doesn't. Choose to compare with the others on the server who do
   the same, anonymously ("You watched more Drama than anyone else here"); nobody sees anyone
-  else's numbers, names or titles.
+  else's numbers, names or titles. Administrators can leave libraries out of everyone's stats (a
+  switch on each library under Server dashboard → Libraries).
 - Year in review: in December and January, each user's year in films, shows and genres, ending with
   a poster to share. Administrators can try it at any time under Server dashboard > Debug
 - Your preferences follow your account: colours, subtitle appearance, skip lengths, time display,

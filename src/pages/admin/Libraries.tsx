@@ -5,13 +5,14 @@ import type { CollectionType, VirtualFolderInfo } from '@/api/types';
 import { useApi } from '@/auth/AuthProvider';
 import { LibraryIcon } from '@/components/layout/libraryIcon';
 import { Button } from '@/components/ui/Button';
-import { Field, Input, Select } from '@/components/ui/Form';
+import { Field, Input, Select, Switch } from '@/components/ui/Form';
 import { Menu } from '@/components/ui/Menu';
 import { ConfirmDialog, Modal } from '@/components/ui/Modal';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState, Img } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { MEDIA } from '@/api/queries';
+import { countsInStats, readExcludedLibraries, saveExcludedLibraries } from '@/lib/statsExclusions';
 import { AdminPage } from './shared';
 import { FolderPicker } from './FolderPicker';
 import { t, tRich } from '@/i18n';
@@ -49,6 +50,23 @@ export default function LibrariesPage() {
   const [renaming, setRenaming] = useState<VirtualFolderInfo | null>(null);
   const [deleting, setDeleting] = useState<VirtualFolderInfo | null>(null);
   const [pickerFor, setPickerFor] = useState<VirtualFolderInfo | null>(null);
+
+  // Which libraries everyone's Your stats and year in review leave out (kept by the container).
+  const statsSettings = useQuery({ queryKey: ['admin', 'stats-exclusions'], queryFn: () => readExcludedLibraries(api) });
+  const excluded = statsSettings.data?.excluded ?? [];
+  const sameId = (a: string, b: string) => a.replaceAll('-', '').toLowerCase() === b.replaceAll('-', '').toLowerCase();
+  const setCounted = useMutation({
+    mutationFn: ({ lib, counted }: { lib: VirtualFolderInfo; counted: boolean }) =>
+      saveExcludedLibraries(api, counted ? excluded.filter((id) => !sameId(id, lib.ItemId)) : [...excluded, lib.ItemId]),
+    onSuccess: (saved, { lib, counted }) => {
+      qc.setQueryData(['admin', 'stats-exclusions'], { available: true, excluded: saved });
+      void qc.invalidateQueries({ queryKey: [MEDIA, 'watch-stats'] });
+      toast.success(
+        counted ? t('admin.libraries.countedInStats', { name: lib.Name }) : t('admin.libraries.leftOutOfStats', { name: lib.Name }),
+      );
+    },
+    onError: (e) => toast.error(e),
+  });
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['admin', 'virtualfolders'] });
@@ -224,6 +242,17 @@ export default function LibrariesPage() {
                   <FolderPlus size={14} /> {t('admin.libraries.addFolder')}
                 </button>
               </div>
+              {statsSettings.data?.available && countsInStats(lib.CollectionType) && (
+                <div className="border-t border-white/5 px-4 py-2">
+                  <Switch
+                    label={t('admin.libraries.inUserStats')}
+                    description={t('admin.libraries.inUserStatsHint')}
+                    checked={!excluded.some((id) => sameId(id, lib.ItemId))}
+                    disabled={setCounted.isPending}
+                    onChange={(counted) => setCounted.mutate({ lib, counted })}
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -108,6 +108,38 @@ export default defineConfig(({ mode }) => {
             del: (k: string) => void map.delete(k),
             keys: () => [...map.keys()],
           };
+          // Which libraries the stats leave out (registered first: '/jellyfied-api/stats' would take it).
+          const settings = new Map<string, string>();
+          server.middlewares.use('/jellyfied-api/stats/settings', (req, res) => {
+            const send = (status: number, body: unknown) => {
+              res.statusCode = status;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify(body));
+            };
+            if (!target) return send(404, { code: 'notAvailable', error: 'Not available' });
+            let raw = '';
+            req.on('data', (chunk) => (raw += chunk));
+            req.on('end', () => {
+              void statsCompare
+                .handleSettings({
+                  store: { get: (k: string) => settings.get(k), set: (k: string, v: string) => void settings.set(k, v) },
+                  method: req.method,
+                  body: req.method === 'PUT' ? readJson(raw) : null,
+                  jellyfin: {
+                    me: async () => {
+                      const r = await fetch(target.replace(/\/+$/, '') + '/Users/Me', {
+                        headers: { Authorization: req.headers.authorization ?? '' },
+                      });
+                      return r.ok ? r.json() : null;
+                    },
+                  },
+                })
+                .then(
+                  (r: { status: number; body: unknown }) => send(r.status, r.body),
+                  () => send(500, { code: 'failed', error: 'Failed' }),
+                );
+            });
+          });
           server.middlewares.use('/jellyfied-api/stats', (req, res) => {
             const send = (status: number, body: unknown) => {
               res.statusCode = status;

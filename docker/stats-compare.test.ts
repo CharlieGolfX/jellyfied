@@ -130,3 +130,34 @@ describe('comparing stats', () => {
     expect(JSON.stringify(kept)).not.toContain('Secret');
   });
 });
+
+describe('the libraries left out of the stats', () => {
+  const settings = memoryStore();
+  const call = (user: { Id: string; admin?: boolean } | null, method: string, body?: unknown) =>
+    stats.handleSettings({
+      store: settings,
+      method,
+      body,
+      jellyfin: { me: async () => (user ? { Id: user.Id, Policy: { IsAdministrator: Boolean(user.admin) } } : null) },
+    }) as Promise<{ status: number; body: Record<string, unknown> }>;
+
+  beforeEach(() => settings.map.clear());
+
+  it('are none until an administrator chooses some, and then the same for everyone', async () => {
+    expect((await call({ Id: 'u1' }, 'GET')).body).toEqual({ excludedLibraries: [] });
+    const saved = await call({ Id: 'admin', admin: true }, 'PUT', {
+      excludedLibraries: ['AAAA0000-0000-0000-0000-00000000000A', 'bbbb0000000000000000000000000000b'.slice(0, 32), 'not an id'],
+    });
+    expect(saved.status).toBe(200);
+    expect((await call({ Id: 'u1' }, 'GET')).body).toEqual({
+      excludedLibraries: ['aaaa000000000000000000000000000a', 'bbbb0000000000000000000000000000'],
+    });
+  });
+
+  it('can only be changed by an administrator, and only be read when signed in', async () => {
+    expect((await call({ Id: 'u1' }, 'PUT', { excludedLibraries: ['aaaa000000000000000000000000000a'] })).status).toBe(403);
+    expect((await call(null, 'GET')).status).toBe(401);
+    expect((await call({ Id: 'u1' }, 'DELETE')).status).toBe(405);
+    expect((await call({ Id: 'u1' }, 'GET')).body).toEqual({ excludedLibraries: [] });
+  });
+});

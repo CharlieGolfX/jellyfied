@@ -33,3 +33,35 @@ it('counts films that were missed at higher speeds, once', async () => {
   post.mockRejectedValueOnce(new Error('offline'));
   expect((await loadStatsSource(api, 'u1')).playtime.days[today].v).toBe(1800);
 });
+
+it('leaves out the titles of the libraries an administrator left out, and keeps them in the account', async () => {
+  const today = dayOf(new Date());
+  const film = { Id: 'f', Type: 'Movie', UserData: { Played: true, LastPlayedDate: new Date().toISOString() } };
+  const cartoon = { Id: 'c', Type: 'Movie', UserData: { Played: true, LastPlayedDate: new Date().toISOString() } };
+  const stored: Record<string, string> = {
+    playtime: JSON.stringify({
+      version: 2,
+      backfilled: true,
+      since: today,
+      days: { [today]: { v: 3000, a: 60, i: { f: [1800, 1, 1800], c: [1200, 1, 1200] } } },
+    } satisfies Playtime),
+  };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ excludedLibraries: ['kids'] })));
+  const api = {
+    authorizationHeader: () => 'MediaBrowser Token="t"',
+    getInBackground: async () => ({ CustomPrefs: stored }),
+    get: async (_path: string, q: { parentId?: string }) => ({ Items: q.parentId === 'kids' ? [cartoon] : [film, cartoon] }),
+    post: vi.fn(),
+  } as unknown as JellyfinApi;
+  try {
+    const source = await loadStatsSource(api, 'u1');
+    const stats = watchStats(source.playtime, source.items, source.seriesGenres, '7d');
+    expect(stats.seconds).toBe(1800);
+    expect(stats.musicSeconds).toBe(60);
+    expect(stats.films).toBe(1);
+    expect(source.items.has('c')).toBe(false);
+    expect((JSON.parse(stored.playtime) as Playtime).days[today].i).toHaveProperty('c');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
