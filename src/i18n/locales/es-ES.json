@@ -728,7 +728,8 @@
     "noLibraries": "Tu cuenta no tiene acceso a ninguna biblioteca. Un administrador puede añadir bibliotecas desde el panel.",
     "noLibrariesYet": "Todavía no hay bibliotecas",
     "recentlyAddedIn": "Añadido recientemente en {name}",
-    "rows": "Filas"
+    "rows": "Filas",
+    "playLater": "Ver más tarde"
   },
   "item": {
     "common": {
@@ -1269,6 +1270,10 @@
       "downloaded": "Subtítulo descargado. Aparecerá entre los subtítulos del vídeo en unos segundos.",
       "adding": "Añadiendo el subtítulo…",
       "notAddedYet": "El subtítulo se ha descargado, pero el servidor aún no lo ha añadido. Estará en el menú de subtítulos tras la próxima actualización."
+    },
+    "watchlist": {
+      "add": "Ver más tarde",
+      "remove": "Quitar de Ver más tarde"
     }
   },
   "nav": {

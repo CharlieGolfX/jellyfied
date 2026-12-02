@@ -728,7 +728,8 @@
     "noLibraries": "Your account doesn’t have access to any libraries. An administrator can add libraries from the dashboard.",
     "noLibrariesYet": "No libraries yet",
     "recentlyAddedIn": "Recently Added in {name}",
-    "rows": "Rows"
+    "rows": "Rows",
+    "playLater": "Play later"
   },
   "item": {
     "common": {
@@ -1269,6 +1270,10 @@
       "downloaded": "Subtitle downloaded. It shows up with the video's subtitles in a few seconds.",
       "adding": "Adding the subtitle…",
       "notAddedYet": "The subtitle was downloaded, but the server hasn't added it yet. It will be in the subtitle menu after the next refresh."
+    },
+    "watchlist": {
+      "add": "Play later",
+      "remove": "Remove from Play later"
     }
   },
   "nav": {

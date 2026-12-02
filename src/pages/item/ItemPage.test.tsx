@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, type FakeServer } from '@/test/renderPage';
+import { button, click } from '@/test/dom';
+import { getWatchlist, setWatchlist } from '@/lib/watchlist';
 import ItemPage from './ItemPage';
 
 /** The item page renders every kind of item it has a layout for. */
@@ -142,6 +144,30 @@ describe('the item page', () => {
     });
     expect(page.text()).toContain('Media info');
     expect(page.text()).not.toContain('/media/movies');
+    page.unmount();
+  });
+
+  it('puts a film on Play later and takes it off again', async () => {
+    setWatchlist([]);
+    const page = await renderPage(<ItemPage />, { path: `/item/${movie.Id}`, route: '/item/:id', server });
+    await click(button('Play later'));
+    expect(getWatchlist()).toEqual([movie.Id]);
+    await click(button('Remove from Play later'));
+    expect(getWatchlist()).toEqual([]);
+    page.unmount();
+  });
+
+  it('can find subtitles for a film, for those allowed to', async () => {
+    const page = await renderPage(<ItemPage />, {
+      path: `/item/${movie.Id}`,
+      route: '/item/:id',
+      server: (p, i, u) =>
+        p === '/Users/Me' ? { ...me, Policy: { EnableSubtitleManagement: true } } : p === '/Localization/Cultures' ? [] : server(p, i, u),
+    });
+    await click(button('More'));
+    await click(button('Find subtitles…'));
+    await page.settle();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Find subtitles for The Mock Movie');
     page.unmount();
   });
 

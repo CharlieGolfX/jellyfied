@@ -16,6 +16,9 @@ shown in the account menu and on the login screen.
 - **Volume normalization** in the music player: loud songs are turned down to about the level of the
   rest, from the loudness Jellyfin 10.9+ measures. Per song (the default), per album, or off, under
   Account settings.
+- **Play later**: put films, shows and episodes aside from their menu (or the bookmark button on
+  their page) and find them in a Play later row on the home page. It follows your account like your
+  other preferences, and what you have watched leaves the list by itself.
 - **Find subtitles**: search the server's subtitle providers (OpenSubtitles and other plugins) for a
   film or episode, from its menu or from the player's subtitle menu, and download one. From the
   player, the new subtitle is switched on once the server has added it. Needs administrator rights

@@ -728,7 +728,8 @@
     "noLibraries": "Kontoen din har ikke tilgang til noen biblioteker. En administrator kan legge til biblioteker fra kontrollpanelet.",
     "noLibrariesYet": "Ingen biblioteker ennå",
     "recentlyAddedIn": "Nylig lagt til i {name}",
-    "rows": "Rader"
+    "rows": "Rader",
+    "playLater": "Se senere"
   },
   "item": {
     "common": {
@@ -1269,6 +1270,10 @@
       "downloaded": "Underteksten er lastet ned. Den dukker opp blant videoens undertekster om noen sekunder.",
       "adding": "Legger til underteksten …",
       "notAddedYet": "Underteksten er lastet ned, men serveren har ikke lagt den til ennå. Den kommer i undertekstmenyen etter neste oppdatering."
+    },
+    "watchlist": {
+      "add": "Se senere",
+      "remove": "Fjern fra Se senere"
     }
   },
   "nav": {

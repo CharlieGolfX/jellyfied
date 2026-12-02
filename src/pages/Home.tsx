@@ -6,6 +6,7 @@ import type { BaseItemDto } from '@/api/types';
 import { FeaturedBanner } from '@/components/media/FeaturedBanner';
 import { Hub } from '@/components/media/Hub';
 import { WrappedInvite } from '@/components/media/WrappedInvite';
+import { useWatchlistItems } from '@/components/media/useWatchlistItems';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Form';
 import { Modal } from '@/components/ui/Modal';
@@ -138,6 +139,7 @@ export default function HomePage() {
   const resume = useResume();
   const nextUp = useNextUp({ limit: 24 });
   const resumeAudio = useResume(undefined, ['Audio']);
+  const watchlist = useWatchlistItems();
   const [layout] = useHomeLayout();
   const [customizing, setCustomizing] = useState(false);
 
@@ -169,6 +171,7 @@ export default function HomePage() {
   const latest = libraries.filter((v) => !LATEST_EXCLUDED.has(v.CollectionType ?? ''));
   const labels = new Map<string, string>([
     ['continue', t('home.continueWatching')],
+    ['watchlist', t('home.playLater')],
     ['listening', t('home.continueListening')],
     ...latest.map((v) => [`latest:${v.Id}`, t('home.recentlyAddedIn', { name: v.Name })] as [string, string]),
   ]);
@@ -186,6 +189,7 @@ export default function HomePage() {
         />
       );
     }
+    if (id === 'watchlist') return <Hub key={id} title={t('home.playLater')} items={watchlist.items} loading={watchlist.loading} />;
     if (id === 'listening') return <Hub key={id} title={t('home.continueListening')} items={resumeAudio.data?.Items} shape="square" />;
     const view = latest.find((v) => `latest:${v.Id}` === id);
     return view ? <LatestHub key={id} view={view} /> : null;

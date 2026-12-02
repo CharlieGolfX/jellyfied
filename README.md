@@ -91,6 +91,8 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 - Shuffle button on folder-based libraries and folder pages. It plays everything below the folder,
   including subfolders.
 - Unwatched corner badges, progress bars, watched toggles and favorites everywhere.
+- Play later: put films, shows and episodes aside (their menu, or the bookmark button on their page)
+  and find them in a Play later row on the home page. What has been watched leaves the list by itself.
 - "Remove from Continue Watching" in the menu of anything you have started, to clear its resume
   position.
 - Add movies, shows and videos to a collection (new or existing) from their menu, and remove them
@@ -205,7 +207,7 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 - Year in review: in December and January, each user's year in films, shows and genres, ending with
   a poster to share. Administrators can try it at any time under Server dashboard > Debug
 - Your preferences follow your account: colours, subtitle appearance, skip lengths, time display,
-  the home page layout and the tracks remembered per show are the same in every browser you sign
+  the home page layout, Play later and the tracks remembered per show are the same in every browser you sign
   in to. This can be switched off under Account settings.
 
 ## Installation

@@ -1,4 +1,6 @@
 import {
+  Bookmark,
+  BookmarkCheck,
   CheckCircle,
   Circle,
   FolderMinus,
@@ -27,6 +29,7 @@ import { isPlayable, supportsInstantMix, supportsWatchedState, useInstantMix, us
 import { AddToCollectionDialog, supportsCollections, useCanManageCollections, useRemoveFromCollection } from './AddToCollection';
 import { supportsMetadataEditing } from './metadataEditing';
 import { supportsSubtitleSearch, useCanFindSubtitles } from './subtitleSearch';
+import { addToWatchlist, removeFromWatchlist, supportsWatchlist, useOnWatchlist } from '@/lib/watchlist';
 import { AddToPlaylistDialog, supportsPlaylists } from './Playlists';
 import { t } from '@/i18n';
 
@@ -53,6 +56,7 @@ export function useItemActions(item: BaseItemDto, collectionId?: string) {
   const [editing, setEditing] = useState(false);
   const [findingSubtitles, setFindingSubtitles] = useState(false);
   const canFindSubtitles = useCanFindSubtitles();
+  const onWatchlist = useOnWatchlist(item.Id);
   const suggest = useSuggestMenuItem(item);
 
   const pct = item.UserData?.Played ? 0 : playedPercent(item);
@@ -90,6 +94,13 @@ export function useItemActions(item: BaseItemDto, collectionId?: string) {
       icon: <Heart size={16} />,
       onSelect: () => setFavorite.mutate({ id: item.Id, favorite: !item.UserData?.IsFavorite }, { onError: (e) => toast.error(e) }),
     });
+  }
+  if (supportsWatchlist(item) && (onWatchlist || !played)) {
+    menuItems.push(
+      onWatchlist
+        ? { label: t('media.watchlist.remove'), icon: <BookmarkCheck size={16} />, onSelect: () => removeFromWatchlist(item.Id) }
+        : { label: t('media.watchlist.add'), icon: <Bookmark size={16} />, onSelect: () => addToWatchlist(item.Id) },
+    );
   }
   // Based on the saved position, not the progress bar: a watched item that is being rewatched has both.
   if ((item.UserData?.PlaybackPositionTicks ?? 0) > 0 && item.MediaType === 'Video' && !item.IsFolder) {

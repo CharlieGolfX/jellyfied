@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import {
+  Bookmark,
   Check,
   Download,
   Film,
@@ -31,6 +32,7 @@ import { AddToPlaylistDialog, supportsPlaylists } from '@/components/media/Playl
 import { fallbackIcon } from '@/components/media/PosterCard';
 import { supportsMetadataEditing } from '@/components/media/metadataEditing';
 import { supportsSubtitleSearch, useCanFindSubtitles } from '@/components/media/subtitleSearch';
+import { addToWatchlist, removeFromWatchlist, supportsWatchlist, useOnWatchlist } from '@/lib/watchlist';
 import { Button } from '@/components/ui/Button';
 import { Menu, type MenuItem } from '@/components/ui/Menu';
 import { ConfirmDialog } from '@/components/ui/Modal';
@@ -235,6 +237,7 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [findingSubtitles, setFindingSubtitles] = useState(false);
   const canFindSubtitles = useCanFindSubtitles();
+  const onWatchlist = useOnWatchlist(item.Id);
   const trailers = useLocalTrailers(item.Id, (item.LocalTrailerCount ?? 0) > 0);
   const suggest = useSuggestMenuItem(item);
 
@@ -366,6 +369,15 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
       >
         <Heart size={20} className={favorite ? 'fill-current' : undefined} />
       </IconAction>
+      {supportsWatchlist(item) && (onWatchlist || !played) && (
+        <IconAction
+          label={onWatchlist ? t('media.watchlist.remove') : t('media.watchlist.add')}
+          active={onWatchlist}
+          onClick={() => (onWatchlist ? removeFromWatchlist(item.Id) : addToWatchlist(item.Id))}
+        >
+          <Bookmark size={20} className={onWatchlist ? 'fill-current' : undefined} />
+        </IconAction>
+      )}
       {menu.length > 0 && (
         <Menu
           align="left"
