@@ -40,6 +40,8 @@ shown in the account menu and on the login screen.
 - Through January, playtime is kept for all of the year before instead of the last twelve months.
 
 ### Fixed
+- The year in review and Your stats no longer fail with "Your session has expired" for users who
+  can't open a library the administrator left out of the stats.
 - Dialogs opened from the player in full screen are shown over it instead of behind it, and keys
   pressed in them no longer reach the player.
 - The server dashboard names the operating system and architecture again. Jellyfin no longer sends them

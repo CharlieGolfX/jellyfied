@@ -60,7 +60,7 @@ const MAX_PAGES = 50;
  * through by when they were last played, newest first, until the plays are older than `since` (the
  * oldest day of the playtime kept). A title whose last play the server no longer knows (marked
  * unplayed since) can't be found that way, so for those the libraries they sit in are asked for,
- * once per show for episodes.
+ * once per show for episodes. Libraries the user can't open are skipped.
  */
 export async function playedInLibraries(
   api: JellyfinApi,
@@ -73,7 +73,11 @@ export async function playedInLibraries(
   const norm = (id: string) => id.replaceAll('-', '').toLowerCase();
   const left = new Set(libraries.map(norm));
   const found = new Set<string>();
-  for (const parentId of libraries) {
+  // Only libraries this user can open: Jellyfin answers a search in any other one with 401, as if the
+  // session had ended, and nothing from them can be in the stats anyway.
+  const views = await api.get<ItemsResult>('/UserViews', { userId }, signal);
+  const visible = new Set(views.Items.map((v) => norm(v.Id)));
+  for (const parentId of libraries.filter((id) => visible.has(norm(id)))) {
     for (let page = 0; page < MAX_PAGES; page++) {
       const result = await api.get<ItemsResult>(
         '/Items',

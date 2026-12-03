@@ -50,7 +50,9 @@ it('leaves out the titles of the libraries an administrator left out, and keeps 
   const api = {
     authorizationHeader: () => 'MediaBrowser Token="t"',
     getInBackground: async () => ({ CustomPrefs: stored }),
-    get: async (_path: string, q: { parentId?: string }) => ({ Items: q.parentId === 'kids' ? [cartoon] : [film, cartoon] }),
+    get: async (path: string, q: { parentId?: string }) => ({
+      Items: path === '/UserViews' ? [{ Id: 'kids' }] : q.parentId === 'kids' ? [cartoon] : [film, cartoon],
+    }),
     post: vi.fn(),
   } as unknown as JellyfinApi;
   try {

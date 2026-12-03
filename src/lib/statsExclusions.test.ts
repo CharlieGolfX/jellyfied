@@ -35,6 +35,8 @@ describe('leaving titles out of the playtime', () => {
   });
 });
 
+const views = (...ids: string[]) => ({ Items: ids.map((Id) => ({ Id, Type: 'CollectionFolder' })), TotalRecordCount: ids.length });
+
 describe('finding what was played in a library', () => {
   const page = (items: { Id: string; last?: string }[], total = items.length) => ({
     Items: items.map((i) => ({ Id: i.Id, Type: 'Movie', UserData: { LastPlayedDate: i.last } })),
@@ -42,16 +44,18 @@ describe('finding what was played in a library', () => {
   });
 
   it('goes through what was played last, until it is older than the playtime kept', async () => {
-    const get = vi.fn((_path: string, q: { parentId: string; startIndex: number }) =>
+    const get = vi.fn((path: string, q: { parentId: string; startIndex: number }) =>
       Promise.resolve(
-        q.parentId === 'kids'
-          ? page([
-              { Id: 'cartoon', last: '2026-11-30T10:00:00Z' },
-              { Id: 'not-mine', last: '2026-11-20T10:00:00Z' },
-              { Id: 'old', last: '2024-01-01T10:00:00Z' },
-              { Id: 'never' },
-            ])
-          : page([]),
+        path === '/UserViews'
+          ? views('kids', 'other')
+          : q.parentId === 'kids'
+            ? page([
+                { Id: 'cartoon', last: '2026-11-30T10:00:00Z' },
+                { Id: 'not-mine', last: '2026-11-20T10:00:00Z' },
+                { Id: 'old', last: '2024-01-01T10:00:00Z' },
+                { Id: 'never' },
+              ])
+            : page([]),
       ),
     );
     const api = { userId: 'u', get } as unknown as JellyfinApi;
@@ -77,6 +81,7 @@ describe('finding what was played in a library', () => {
     const full = Array.from({ length: 200 }, (_, i) => ({ Id: `m${i}`, last: '2026-11-30T10:00:00Z' }));
     const get = vi
       .fn()
+      .mockResolvedValueOnce(views('kids'))
       .mockResolvedValueOnce(page(full, 201))
       .mockResolvedValueOnce(page([{ Id: 'last-one', last: '2026-11-29T10:00:00Z' }], 201));
     const api = { userId: 'u', get } as unknown as JellyfinApi;
@@ -91,13 +96,33 @@ describe('finding what was played in a library', () => {
       '2025-12-01',
     );
     expect([...found].sort()).toEqual(['last-one', 'm5']);
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves out libraries the user can't open, which Jellyfin would answer with 401", async () => {
+    const get = vi.fn((path: string) =>
+      Promise.resolve(path === '/UserViews' ? views('films') : page([{ Id: 'cartoon', last: '2026-11-30T10:00:00Z' }])),
+    );
+    const api = { userId: 'u', get } as unknown as JellyfinApi;
+    const found = await playedInLibraries(api, 'u', ['xxx'], playedTitles([['cartoon', recent]]), '2025-12-01');
+    expect([...found]).toEqual([]);
+    expect(get.mock.calls.map(([path]) => path)).toEqual(['/UserViews']);
+  });
+
+  it('matches the libraries however their ids are written', async () => {
+    const get = vi.fn((path: string) =>
+      Promise.resolve(path === '/UserViews' ? views('KIDS-0000') : page([{ Id: 'cartoon', last: '2026-11-30T10:00:00Z' }])),
+    );
+    const api = { userId: 'u', get } as unknown as JellyfinApi;
+    const found = await playedInLibraries(api, 'u', ['kids0000'], playedTitles([['cartoon', recent]]), '2025-12-01');
+    expect([...found]).toEqual(['cartoon']);
   });
 });
 
 describe('titles whose last play the server no longer knows', () => {
   it('are placed by the libraries they sit in, a show once for all its episodes', async () => {
     const get = vi.fn((path: string) => {
+      if (path === '/UserViews') return Promise.resolve(views('KIDS-0000'));
       if (path === '/Items') return Promise.resolve({ Items: [], TotalRecordCount: 0 });
       const ancestors: Record<string, string> = {
         '/Items/show/Ancestors': 'KIDS-0000',
@@ -115,7 +140,10 @@ describe('titles whose last play the server no longer knows', () => {
     );
     expect([...found].sort()).toEqual(['ep1', 'ep2']);
     // One question per show or film; none for what the search above would have found.
-    expect(get.mock.calls.map(([path]) => path).filter((p) => p !== '/Items')).toEqual(['/Items/show/Ancestors', '/Items/film/Ancestors']);
+    expect(get.mock.calls.map(([path]) => path).filter((p) => p !== '/Items' && p !== '/UserViews')).toEqual([
+      '/Items/show/Ancestors',
+      '/Items/film/Ancestors',
+    ]);
   });
 });
 
