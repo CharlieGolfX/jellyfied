@@ -6,6 +6,8 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-03
+
 ### Added
 - **Year in review**: in December and January, each user can look back on what they watched most in
   Jellyfied that year: shows, films, genres, months, longest day, biggest binge, and what kind of
@@ -447,7 +449,8 @@ other devices, the metadata editor and the server dashboard. See the
   and `npm run test:e2e`, and on every push and pull request by GitHub Actions.
 - The video player is split into smaller parts under `src/player/video/`.
 
-[Unreleased]: https://github.com/CharlieGolfX/jellyfied/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/CharlieGolfX/jellyfied/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.5.1...v1.6.0
