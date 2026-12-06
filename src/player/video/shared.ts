@@ -37,6 +37,8 @@ export interface ActiveStream {
   transcodeReasons: string[];
   /** Played by the browser's own HLS player, not hls.js. */
   nativeHls: boolean;
+  /** Asked for to be played on an AirPlay device. */
+  airPlay: boolean;
 }
 
 export interface LoadOptions {

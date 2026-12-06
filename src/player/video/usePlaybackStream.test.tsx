@@ -526,6 +526,24 @@ describe('when the picture is shown elsewhere', () => {
     expect(asked()).toHaveLength(1);
   });
 
+  it('asks again for a stream the AirPlay device can play, and back afterwards', async () => {
+    const { result, rerender } = await start();
+    expect(asked()[0].DeviceProfile.airPlay).toBe(false);
+    video.currentTime = 42;
+
+    rerender({ airPlay: true });
+    await settle();
+    expect(asked()).toHaveLength(2);
+    expect(asked()[1].DeviceProfile.airPlay).toBe(true);
+    expect(asked()[1].EnableDirectPlay).toBe(true);
+    expect(result.current.stream?.airPlay).toBe(true);
+
+    rerender({ airPlay: false });
+    await settle();
+    expect(asked()).toHaveLength(3);
+    expect(asked()[2].DeviceProfile.airPlay).toBe(false);
+  });
+
   it("has every subtitle burned in for AirPlay, through Safari's own player", async () => {
     serverAnswers({});
     const { result, rerender } = await start({ navState: { subtitleStreamIndex: 2 } });

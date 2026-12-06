@@ -6,6 +6,11 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+### Fixed
+- **AirPlay** to TVs and other devices that aren't made by Apple no longer fails with "Media failed to
+  decode". While AirPlay is on, videos are sent as H.264 in SDR with stereo AAC sound, which any
+  AirPlay device plays, and the player switches back to the full quality when AirPlay is turned off.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added

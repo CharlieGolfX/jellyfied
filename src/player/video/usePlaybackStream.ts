@@ -150,6 +150,7 @@ export function usePlaybackStream({
       const subtitleMode = subtitleModeOf(wantedSub);
 
       try {
+        const forAirPlay = airPlayRef.current;
         const info = await api.post<PlaybackInfoResponse>(`/Items/${item.Id}/PlaybackInfo`, {
           UserId: userId,
           // Lets the server begin the transcode where playback resumes. Video is always transcoded to
@@ -175,6 +176,7 @@ export function usePlaybackStream({
               /mkv|matroska/i.test(known?.Container ?? '') &&
               (known?.Protocol ?? 'File') === 'File' &&
               !known?.IsInfiniteStream,
+            airPlay: forAirPlay,
           }),
         });
         if (token !== loadToken.current) return;
@@ -205,11 +207,12 @@ export function usePlaybackStream({
             playsHlsNatively({
               native: nativeHlsSupported(),
               hlsJs: hlsJsSupported(),
-              airPlay: airPlayRef.current,
+              airPlay: forAirPlay,
               // Sound that was once routed through Web Audio stays there for this video element.
               audioDelayed: audioDelayedRef.current || hasAudioGraph(video),
               nativeFailed: nativeHlsFailed.current,
             }),
+          airPlay: forAirPlay,
         };
 
         // Attach the new source.
@@ -299,16 +302,17 @@ export function usePlaybackStream({
   }, [load]);
 
   // The picture moved to a picture-in-picture window or an AirPlay device, or came back, or an
-  // audio delay was set. AirPlay only takes a video the browser plays by itself, so a transcode that
-  // hls.js is feeding is loaded again through Safari's own HLS player; the audio delay needs the
-  // opposite (see playsHlsNatively). Neither window nor device carries the canvases along that
+  // audio delay was set. The AirPlay device decodes the stream itself and can't take what the Mac
+  // can, so the stream is asked for again in a form it plays (see forAirPlay in deviceProfile), and
+  // through Safari's own HLS player, as AirPlay only takes a video the browser plays by itself; the
+  // audio delay needs the opposite (see playsHlsNatively). Neither window nor device carries the canvases along that
   // styled and image subtitles are drawn on, so those are asked for in a form that does travel,
   // and back afterwards.
   useEffect(() => {
     const s = streamRef.current;
     const video = videoRef.current;
     if (!s || !video) return;
-    const needsNativeHls = airPlay && s.isHls && !s.nativeHls;
+    const needsAirPlayStream = airPlay !== s.airPlay;
     const needsHlsJs = audioDelayed && !airPlay && s.isHls && s.nativeHls && hlsJsSupported();
     const track = s.subIndex >= 0 ? s.source.MediaStreams?.find((m) => m.Type === 'Subtitle' && m.Index === s.subIndex) : undefined;
     const mode = subtitleModeOf(track);
@@ -323,8 +327,8 @@ export function usePlaybackStream({
         mediaSourceId: s.source.Id,
         forceTranscode,
       });
-    if (needsNativeHls || needsHlsJs || needsOtherSubtitles) {
-      reload(needsNativeHls || needsHlsJs || undefined);
+    if (needsAirPlayStream || needsHlsJs || needsOtherSubtitles) {
+      reload(needsHlsJs || undefined);
       return;
     }
     if (!track || mode === s.subtitleMode || s.burnedSub) return;

@@ -50,6 +50,11 @@ export interface ProfileOptions {
    * Only possible for some files, so it is off unless asked for.
    */
   vobSub?: boolean;
+  /**
+   * The picture is sent to an AirPlay device, which decodes it itself. What it can decode is not
+   * known, so only H.264 in SDR with stereo AAC or MP3 is asked for.
+   */
+  airPlay?: boolean;
 }
 
 /** Channels of the sound output, so surround sound is only asked for when it can be heard. */
@@ -138,8 +143,39 @@ function rangeTypes(c: Capabilities, dolbyVision: boolean): string {
   return list.join('|');
 }
 
+/**
+ * What every AirPlay receiver can be counted on to play. Safari hands the stream itself to the
+ * device, so what the Mac decodes does not matter: TVs that take AirPlay often fail on HEVC, HDR,
+ * Dolby Vision or surround sound the Mac plays fine ("Media failed to decode").
+ */
+function forAirPlay(c: Capabilities): Capabilities {
+  return {
+    ...c,
+    hevc: false,
+    av1: false,
+    vp9: false,
+    vp8: false,
+    webm: false,
+    opus: false,
+    opusMp4: false,
+    flac: false,
+    vorbis: false,
+    ac3: false,
+    eac3: false,
+    wav: false,
+    hdr: false,
+    dolbyVision: false,
+    hls: { hevc: false, av1: false, ac3: false, eac3: false, opus: false, flac: false },
+    audioChannels: 2,
+    // Keeps out QuickTime files and ALAC sound, which only Apple's own devices play.
+    safari: false,
+    chromium: false,
+  };
+}
+
 /** Builds the Jellyfin DeviceProfile for a browser with the given capabilities. */
-export function profileFor(c: Capabilities, maxBitrate: number = MAX_BITRATE, opts: ProfileOptions = {}): Record<string, unknown> {
+export function profileFor(browser: Capabilities, maxBitrate: number = MAX_BITRATE, opts: ProfileOptions = {}): Record<string, unknown> {
+  const c = opts.airPlay ? forAirPlay(browser) : browser;
   const canvas = (opts.subtitles ?? 'canvas') === 'canvas';
 
   const videoCodecs = join([c.h264 && 'h264', c.hevc && 'hevc', c.av1 && 'av1', c.vp9 && 'vp9']);

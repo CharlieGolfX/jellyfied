@@ -116,3 +116,41 @@ describe('subtitle profiles', () => {
     expect(formats(build({}, { subtitles: 'burn', vobSub: true }))).toEqual([]);
   });
 });
+
+describe('AirPlay', () => {
+  // A Mac with an HDR screen in Safari: it decodes far more than most AirPlay receivers, such as TVs.
+  const mac: Partial<Capabilities> = {
+    hevc: true,
+    av1: true,
+    ac3: true,
+    eac3: true,
+    hdr: true,
+    dolbyVision: true,
+    safari: true,
+    chromium: false,
+    audioChannels: 6,
+    hls: { hevc: true, av1: true, ac3: true, eac3: true, opus: true, flac: true },
+  };
+  type Full = Profile & { DirectPlayProfiles: { Container: string; Type: string; VideoCodec?: string; AudioCodec?: string }[] };
+  const airPlay = () => build(mac, { airPlay: true }) as Full;
+
+  it('only lets H.264 video with AAC or MP3 sound through as it is', () => {
+    const video = airPlay().DirectPlayProfiles.filter((p) => p.Type === 'Video');
+    expect(video).toEqual([{ Container: 'mp4,m4v', Type: 'Video', VideoCodec: 'h264', AudioCodec: 'aac,mp3' }]);
+  });
+
+  it('has everything else encoded as H.264 with stereo AAC', () => {
+    const video = videoTranscodes(airPlay());
+    expect(video).toHaveLength(1);
+    expect(video[0]).toMatchObject({ Container: 'ts', VideoCodec: 'h264', AudioCodec: 'aac,mp3', MaxAudioChannels: '2' });
+  });
+
+  it('has HDR tone-mapped to SDR', () => {
+    expect(condition(airPlay(), 'h264', 'VideoRangeType')).toBe('SDR');
+    expect(airPlay().CodecProfiles.some((c) => c.Codec === 'hevc' || c.Codec === 'av1')).toBe(false);
+  });
+
+  it('leaves the profile for the screen itself as it was', () => {
+    expect(videoTranscodes(build(mac))[0].VideoCodec).toBe('av1,hevc,h264');
+  });
+});
