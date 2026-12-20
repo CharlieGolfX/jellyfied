@@ -22,6 +22,7 @@ import { ConfirmDialog, Modal } from '@/components/ui/Modal';
 import { Img } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { episodeLabel, formatBitrate, formatBytes, formatClock, formatNumber, formatRelative, ticksToSeconds } from '@/lib/format';
+import { sortSessions } from '@/lib/sessions';
 import { Card } from '@/components/ui/Card';
 import { useServerSystem } from './serverSystem';
 import { AdminPage, StatusPill } from './shared';
@@ -245,7 +246,7 @@ export default function DashboardPage() {
     onError: (e) => toast.error(e),
   });
 
-  const allSessions = sessions.data ?? [];
+  const allSessions = sortSessions(sessions.data ?? []);
   const playing = allSessions.filter((s) => s.NowPlayingItem);
   const idle = allSessions.filter((s) => !s.NowPlayingItem);
   const running = (tasks.data ?? []).filter((task) => task.State !== 'Idle');

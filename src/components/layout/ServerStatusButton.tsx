@@ -11,6 +11,7 @@ import { APP_NAME, APP_VERSION } from '@/config';
 import { t } from '@/i18n';
 import { episodeLabel, ticksToSeconds } from '@/lib/format';
 import { isNewerVersion } from '@/lib/version';
+import { sortSessions } from '@/lib/sessions';
 import { useServerFeed } from '@/realtime/useServerFeed';
 import { readJson, writeJson } from '@/lib/storage';
 
@@ -167,7 +168,7 @@ export function ServerStatusButton() {
   const jellyfinRelease = useLatestRelease('jellyfin/jellyfin');
   const jellyfiedRelease = useLatestRelease('CharlieGolfX/jellyfied');
 
-  const playing = (sessions.data ?? []).filter((s) => s.NowPlayingItem);
+  const playing = sortSessions((sessions.data ?? []).filter((s) => s.NowPlayingItem));
   const running = (tasks.data ?? []).filter((task) => task.State !== 'Idle');
   const scanning = running.some((task) => task.Key === SCAN_TASK);
   const sys = info.data;
