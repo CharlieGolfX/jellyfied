@@ -6,6 +6,8 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-20
+
 ### Added
 - **IPTV**: television channels from the internet, under Libraries. Administrators add channel lists
   (M3U) under Dashboard → IPTV; the channels of all lists are shown together, with a search, filters
@@ -462,7 +464,8 @@ other devices, the metadata editor and the server dashboard. See the
   and `npm run test:e2e`, and on every push and pull request by GitHub Actions.
 - The video player is split into smaller parts under `src/player/video/`.
 
-[Unreleased]: https://github.com/CharlieGolfX/jellyfied/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/CharlieGolfX/jellyfied/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/CharlieGolfX/jellyfied/compare/v1.6.0...v1.6.1
