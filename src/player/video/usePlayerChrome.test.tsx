@@ -131,6 +131,14 @@ describe('useFullscreen', () => {
     expect(result.current.isFullscreen).toBe(false);
   });
 
+  it('starts full screen when the page already is (the next episode)', () => {
+    const stage = document.createElement('div');
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => stage });
+    const { result } = renderHook(() => useFullscreen({ current: stage }, { current: null }, true));
+    expect(result.current.isFullscreen).toBe(true);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => null });
+  });
+
   it('puts the video alone in full screen where the page cannot be (iPhone)', () => {
     const video = Object.assign(document.createElement('video'), { webkitEnterFullscreen: vi.fn() });
     const container = document.createElement('div');

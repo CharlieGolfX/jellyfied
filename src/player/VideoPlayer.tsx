@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Airplay, Cast, PictureInPicture2 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { generateId } from '@/api/device';
 import { useItem, useMediaSegments } from '@/api/queries';
@@ -66,12 +66,27 @@ export default function GlobalVideoPlayer() {
   const { session } = useVideoSession();
   // A sleep timer belongs to the viewing session: drop it once the player is closed.
   useEffect(() => () => clearSleepTimer(), []);
+  // Browser full screen is held by this frame, which outlives each player: when the next episode
+  // starts, the old player's element goes away, and full screen would end with it.
+  const stageRef = useRef<HTMLDivElement>(null);
   if (!session) return null;
   // Remount per session so each playback is fully isolated.
-  return <VideoPlayer key={session.key} itemId={session.itemId} navState={session.state} />;
+  return (
+    <div ref={stageRef}>
+      <VideoPlayer key={session.key} itemId={session.itemId} navState={session.state} stageRef={stageRef} />
+    </div>
+  );
 }
 
-function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlayerState }) {
+function VideoPlayer({
+  itemId,
+  navState,
+  stageRef,
+}: {
+  itemId: string;
+  navState: VideoPlayerState;
+  stageRef: RefObject<HTMLDivElement | null>;
+}) {
   const api = useApi();
   const navigate = useNavigate();
   const { mode, start, close, expand, minimize } = useVideoSession();
@@ -116,7 +131,7 @@ function VideoPlayer({ itemId, navState }: { itemId: string; navState: VideoPlay
   const [upNextDismissed, setUpNextDismissed] = useState(false);
   const [speed, setSpeed] = useState(1);
   const { inPip, togglePip } = usePictureInPicture(videoRef);
-  const { isFullscreen, toggleFullscreen } = useFullscreen(containerRef, videoRef, isFull);
+  const { isFullscreen, toggleFullscreen } = useFullscreen(stageRef, videoRef, isFull);
   const { visible: controlsVisible, poke, hide: hideControls } = useAutoHide();
   const { osd, flash } = useOsd();
   const compact = useCompactPlayer();

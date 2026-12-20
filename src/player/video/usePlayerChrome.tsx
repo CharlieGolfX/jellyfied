@@ -117,7 +117,8 @@ export function useFullscreen(
   const [host] = useState(hostApp);
   /** In the host app: whether full screen is wanted while the player is open. */
   const [hostWanted, setHostWanted] = useState(true);
-  const [browserFullscreen, setBrowserFullscreen] = useState(false);
+  // A player that starts while the page is already full screen (the next episode) starts in it.
+  const [browserFullscreen, setBrowserFullscreen] = useState(() => Boolean(document.fullscreenElement));
 
   useEffect(() => {
     if (!host || !active || !hostWanted) return;
