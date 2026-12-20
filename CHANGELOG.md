@@ -446,7 +446,7 @@ shown in the account menu and on the login screen.
 
 First public version: library browsing, the video and music players, SyncPlay, playing on
 other devices, the metadata editor and the server dashboard. See the
-[README](README.md#features) for the full list.
+[feature list](docs/features.md) for everything.
 
 ### Added
 - Prebuilt container images on GitHub Container Registry (`ghcr.io/charliegolfx/jellyfied`) for
