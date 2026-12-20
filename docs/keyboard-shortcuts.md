@@ -21,6 +21,11 @@
 
 `/` focuses search anywhere in the app.
 
+## IPTV
+
+`Space`, `↑`/`↓`, `M` and `F` work as above. `N` or `Page Up` goes to the next channel and `P` or
+`Page Down` to the previous one, `C` turns subtitles on and off, and `Esc` goes back to the channels.
+
 ## Arrow keys, TV remotes and gamepads
 
 With *Arrow-key and remote navigation* on (*Account settings → This device*), the arrow keys move

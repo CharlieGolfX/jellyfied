@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { GripVertical, Heart, Home, LayoutDashboard } from 'lucide-react';
+import { GripVertical, Heart, Home, LayoutDashboard, TvMinimalPlay } from 'lucide-react';
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { MEDIA, useUserViews } from '@/api/queries';
 import type { ItemsResult, UserDto } from '@/api/types';
 import { useApi, useIsAdmin, useSession } from '@/auth/AuthProvider';
 import { useToast } from '@/components/ui/Toast';
+import { useIptvSettings } from '@/iptv/settings';
 import { t } from '@/i18n';
 import { LibraryIcon } from './libraryIcon';
 
@@ -148,6 +149,7 @@ function useLibraryOrder(views: ItemsResult | undefined) {
 export function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { data: views, isLoading } = useUserViews();
   const isAdmin = useIsAdmin();
+  const iptv = useIptvSettings().data?.enabled;
   const { items, dragId, dragProps, containerProps } = useLibraryOrder(views);
 
   return (
@@ -198,6 +200,15 @@ export function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavig
           </div>
         ))}
       </div>
+      {iptv && (
+        <SideLink
+          to="/iptv"
+          icon={<TvMinimalPlay size={20} strokeWidth={1.75} />}
+          label={t('iptv.title')}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+      )}
 
       {isAdmin && (
         <>

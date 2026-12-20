@@ -6,6 +6,14 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+### Added
+- **IPTV**: television channels from the internet, under Libraries. Administrators add channel lists
+  (M3U) under Dashboard → IPTV; the channels of all lists are shown together, with a search, filters
+  for category and country, and what is on now where there is a programme guide. Channels play
+  straight from their broadcaster to the browser, with the stream's own subtitles, sound tracks and
+  qualities, or through the server for those that are blocked or don't play directly. Off until it
+  is switched on, and it needs the container.
+
 ### Fixed
 - **AirPlay** to TVs and other devices that aren't made by Apple no longer fails with "Media failed to
   decode". While AirPlay is on, videos are sent as H.264 in SDR with stereo AAC sound, which any

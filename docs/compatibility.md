@@ -9,6 +9,13 @@
   cancelling recordings of a programme or a series. A single programme's recording uses the
   server's default padding; for a series, padding, which airings and how many to keep can be
   chosen. Recording only on some days of the week is left to the Jellyfin web UI.
+- IPTV needs the container, which keeps the sources (in `/var/lib/jellyfied`) and fetches their
+  channel lists and guides. Only people who may use Live TV see it. Whether a channel works is up to
+  its broadcaster: some are off the air, only for some countries, or protected (DRM). Straight from
+  the broadcaster, a browser also can't play channels that forbid other websites (CORS), that want a
+  certain Referer or User-Agent, or that come over http while Jellyfied is on https; *Stream through
+  the server* gets around those. MPEG-DASH and Flash channels are left out of the list. Lists are
+  read again after an hour and guides after three. There is no recording, casting or mini player.
 - Media segments can only be edited with the Intro Skipper plugin, whose segment editor API
   Jellyfied uses (Jellyfin itself only lists them). Without it the Segments tab is read-only.
 - "Download all" starts one download per file, since a browser can't build one archive without

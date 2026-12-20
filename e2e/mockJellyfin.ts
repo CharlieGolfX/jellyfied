@@ -292,3 +292,32 @@ export async function signIn(page: Page, name = USER.name) {
   await page.getByLabel('Password').fill(USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
+
+/** The container's IPTV, switched on, with a source of three channels that are all off the air. */
+export async function mockIptv(page: Page) {
+  await page.route('**/jellyfied-api/iptv/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/settings'))
+      return route.fulfill({ json: { enabled: true, allowRelay: true, sources: [{ id: 'source1', name: 'Mock', enabled: true }] } });
+    if (path.endsWith('/playlist/source1'))
+      return route.fulfill({
+        contentType: 'text/plain',
+        body: [
+          '#EXTM3U',
+          '#EXTINF:-1 tvg-id="News.us" group-title="News",Mock News (720p)\nhttps://tv.example/news.m3u8',
+          '#EXTINF:-1 tvg-id="Cine.es" group-title="Movies",Mock Cine [Geo-blocked]\nhttps://tv.example/cine.m3u8',
+          '#EXTINF:-1 tvg-id="Kids.es" group-title="Kids",Mock Kids\nhttps://tv.example/kids.m3u8',
+        ].join('\n'),
+      });
+    if (path.endsWith('/guide/source1')) {
+      const time = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString().replace(/[-:T]|\..*/g, '');
+      return route.fulfill({
+        contentType: 'application/octet-stream',
+        body: `<tv><programme start="${time(-1)}" stop="${time(1)}" channel="News.us"><title>The Mock Report</title></programme></tv>`,
+      });
+    }
+    if (path.endsWith('/open')) return route.fulfill({ json: { url: '/jellyfied-api/iptv/relay?mock' } });
+    return route.fulfill({ status: 502 });
+  });
+  await page.route('https://tv.example/**', (route) => route.fulfill({ status: 503 }));
+}

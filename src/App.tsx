@@ -26,6 +26,8 @@ const FavoritesPage = lazy(() => import('@/pages/Favorites'));
 const SettingsPage = lazy(() => import('@/pages/Settings'));
 const StatsPage = lazy(() => import('@/pages/Stats'));
 const WrappedPage = lazy(() => import('@/pages/wrapped/WrappedPage'));
+const IptvPage = lazy(() => import('@/pages/Iptv'));
+const IptvWatch = lazy(() => import('@/pages/iptv/IptvWatch'));
 const AdminRoutes = lazy(() => import('@/pages/admin/AdminRoutes'));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -104,6 +106,16 @@ export default function App() {
           }
         />
         <Route
+          path="/iptv/watch/:id"
+          element={
+            <RequireAuth>
+              <Lazy>
+                <IptvWatch />
+              </Lazy>
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/wrapped"
           element={
             <RequireAuth>
@@ -159,6 +171,14 @@ export default function App() {
             element={
               <Lazy>
                 <StatsPage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="iptv"
+            element={
+              <Lazy>
+                <IptvPage />
               </Lazy>
             }
           />

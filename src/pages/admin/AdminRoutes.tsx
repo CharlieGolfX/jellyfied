@@ -14,6 +14,7 @@ import {
   Paintbrush,
   Puzzle,
   Settings,
+  TvMinimalPlay,
   Users,
   Zap,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import DashboardPage from './Dashboard';
 import DebugPage from './Debug';
 import DevicesPage from './Devices';
 import GeneralPage from './General';
+import IptvAdminPage from './Iptv';
 import LibrariesPage from './Libraries';
 import LogsPage from './Logs';
 import MetadataPage from './Metadata';
@@ -58,6 +60,7 @@ const NAV: { to: string; label: string; icon: ReactNode; end?: boolean; group: s
     icon: <Library size={18} />,
     group: t('admin.nav.groupServer'),
   },
+  { to: '/admin/iptv', label: t('iptv.title'), icon: <TvMinimalPlay size={18} />, group: t('admin.nav.groupServer') },
   { to: '/admin/metadata', label: t('common.metadata'), icon: <FileCog size={18} />, group: t('admin.nav.groupServer') },
   { to: '/admin/playback', label: t('common.transcoding'), icon: <Zap size={18} />, group: t('admin.nav.groupServer') },
   {
@@ -157,6 +160,7 @@ export default function AdminRoutes() {
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:userId" element={<UserEditPage />} />
           <Route path="libraries" element={<LibrariesPage />} />
+          <Route path="iptv" element={<IptvAdminPage />} />
           <Route path="metadata" element={<MetadataPage />} />
           <Route path="branding" element={<BrandingPage />} />
           <Route path="backups" element={<BackupsPage />} />

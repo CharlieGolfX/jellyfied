@@ -22,7 +22,7 @@ LABEL org.opencontainers.image.title="Jellyfied" \
 # site's nginx config, config.js and index.html, so those places belong to the nginx user.
 USER root
 COPY docker/40-jellyfied.sh /docker-entrypoint.d/40-jellyfied.sh
-COPY docker/syncplay-picker.js docker/stats-compare.js /etc/nginx/njs/
+COPY docker/syncplay-picker.js docker/stats-compare.js docker/iptv.js /etc/nginx/njs/
 # The base image's packages are brought up to date, so fixes published after it was built are in.
 # A deliberate trade: security fixes reach the image without waiting for a new base image, at the
 # cost of a rebuild of the same commit possibly getting newer Alpine packages than the last one.

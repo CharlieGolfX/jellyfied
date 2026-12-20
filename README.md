@@ -84,6 +84,9 @@ The posters and descriptions are what the Jellyfin server fetched for them from
 - Live TV: the channels with what is on, a programme guide, what is airing now, and your
   recordings. Record a programme or every airing of a series from the guide, and see and cancel
   what is scheduled (needs the Live TV management permission).
+- IPTV: channels from channel lists (M3U) that administrators add in the dashboard, all in one
+  searchable list, with the programme guide (XMLTV) when there is one. They play straight from the
+  broadcaster, or through the server for channels that are blocked or don't play directly.
 - Photo slideshow, from a photo folder or from any photo (`Space` starts and pauses it).
 - Arrow keys, a TV remote's D-pad or a gamepad move between the things on screen, and Enter opens
   them: on by itself on TVs, in the Jellyfin Android app and with a gamepad (see

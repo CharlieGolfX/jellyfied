@@ -21,7 +21,40 @@ function check(name, ok, detail = '') {
 const MEMBER = { Id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', Name: 'tester' };
 // With the token "admin", an administrator.
 const ADMIN = { Id: 'cccccccccccccccccccccccccccccccc', Name: 'boss', Policy: { IsAdministrator: true } };
+// For IPTV, also a channel list, a guide and a broadcaster, under /tv/.
+const HOST = { tv: '' };
+const tvRequests = [];
+function broadcaster(req, res) {
+  tvRequests.push({ url: req.url, headers: req.headers });
+  const base = `http://${HOST.tv}/tv`;
+  const reply = (type, body, headers = {}) => res.writeHead(200, { 'Content-Type': type, ...headers }).end(body);
+  switch (req.url) {
+    case '/tv/list.m3u':
+      return reply(
+        'audio/x-mpegurl',
+        `#EXTM3U x-tvg-url="${base}/guide.xml"\n#EXTINF:-1 http-user-agent="Set Top",One\n${base}/one\n#EXTINF:-1,Page\n${base}/page\n#EXTINF:-1,Endless\n${base}/endless\n`,
+      );
+    case '/tv/guide.xml':
+      return reply('text/xml', '<tv></tv>');
+    case '/tv/one':
+      return res.writeHead(302, { Location: 'deep/one.m3u8' }).end();
+    case '/tv/deep/one.m3u8':
+      return reply('application/vnd.apple.mpegurl', '#EXTM3U\n#EXTINF:4,\npart.ts\n');
+    case '/tv/deep/part.ts':
+      return reply('video/mp2t', 'PARTPART', { 'X-Accel-Redirect': '/_jellyfied_jellyfin/Users/Me', 'Set-Cookie': 'a=b' });
+    case '/tv/page':
+      return reply('text/html', '<script>alert(1)</script>', { 'Set-Cookie': 'a=b' });
+    case '/tv/endless': {
+      res.writeHead(200, { 'Content-Type': 'video/mp2t' });
+      const timer = setInterval(() => res.write(Buffer.alloc(200_000, 71)), 20);
+      return req.on('close', () => clearInterval(timer));
+    }
+    default:
+      return res.writeHead(404).end();
+  }
+}
 const upstream = http.createServer((req, res) => {
+  if (req.url.startsWith('/tv/')) return broadcaster(req, res);
   res.writeHead(200, { 'Content-Type': 'application/json' });
   if ((req.headers.authorization ?? '').includes('Token="admin"') && req.url === '/Users/Me') return res.end(JSON.stringify(ADMIN));
   if ((req.headers.authorization ?? '').includes('Token="member"')) {
@@ -226,6 +259,73 @@ await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}
     settingsAfter?.excludedLibraries?.[0] === 'dddddddddddddddddddddddddddddddd',
     JSON.stringify(settingsAfter),
   );
+});
+
+console.log(`\n${image}: IPTV`);
+await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}` }, async (name) => {
+  const gateway = docker('exec', name, 'sh', '-c', "awk '/host.docker.internal/ && $1 !~ /:/ { print $1; exit }' /etc/hosts");
+  HOST.tv = `${gateway}:${upstreamPort}`;
+  const api = `${origin}/jellyfied-api/iptv/`;
+  const as = (who) => ({ Authorization: `MediaBrowser Token="${who}"`, 'Content-Type': 'application/json' });
+  const csp = async () => (await fetch(`${origin}/`)).headers.get('content-security-policy') ?? '';
+  const fresh = await fetch(`${api}settings`, { headers: as('admin') }).then((r) => r.json());
+  check('IPTV starts switched off, without sources', fresh.enabled === false && fresh.sources.length === 0, JSON.stringify(fresh));
+  const save = (who, local) =>
+    fetch(`${api}settings`, {
+      method: 'PUT',
+      headers: as(who),
+      body: JSON.stringify({
+        enabled: true,
+        allowRelay: true,
+        sources: [{ id: 'source1', name: 'Test', url: `http://${HOST.tv}/tv/list.m3u`, local }],
+      }),
+    });
+  check('only an administrator can change it', (await save('member', true)).status === 403 && (await save('admin', true)).status === 200);
+  check('while it is on, channels may play from other addresses', /connect-src [^;]* https:/.test(await csp()), await csp());
+
+  const list = await fetch(`${api}playlist/source1`, { headers: as('member') });
+  check('a channel list goes through to viewers', list.status === 200 && (await list.text()).startsWith('#EXTM3U'));
+  check('but not to strangers', (await fetch(`${api}playlist/source1`, { headers: as('t') })).status === 401);
+  const guide = await fetch(`${api}guide/source1`, { headers: as('member') });
+  check('so does the guide it names', guide.status === 200 && (await guide.text()) === '<tv></tv>');
+
+  const open = (channel) =>
+    fetch(`${api}open`, {
+      method: 'POST',
+      headers: as('member'),
+      body: JSON.stringify({ source: 'source1', url: `http://${HOST.tv}/tv/${channel}` }),
+    });
+  const relay = async (channel) => fetch(origin + (await (await open(channel)).json()).url);
+  const playlist = await relay('one').then((r) => r.text());
+  const part = playlist.split('\n').find((l) => l.startsWith('relay?'));
+  check('the relay follows redirects and rewrites the playlist', Boolean(part), playlist);
+  const data = await fetch(new URL(part ?? 'relay', api));
+  const body = await data.text();
+  check('and passes its parts on', data.status === 200 && body === 'PARTPART', `${data.status} ${body.slice(0, 200)}`);
+  const seen = tvRequests.find((r) => r.url === '/tv/deep/part.ts')?.headers ?? {};
+  check(
+    "the broadcaster gets the list's headers and nothing about the viewer",
+    seen['user-agent'] === 'Set Top' && !seen.authorization && !seen['x-forwarded-for'] && !seen.cookie,
+    JSON.stringify(seen),
+  );
+  check('an address that was changed is refused', (await fetch(new URL((part ?? '').replace('k=d', 'k=m'), api))).status === 403);
+  check('so is one that is not in a source', (await open('other')).status === 404);
+  const html = await relay('page');
+  check(
+    'a web page comes out as harmless data',
+    html.headers.get('content-type') === 'application/octet-stream' &&
+      !html.headers.get('set-cookie') &&
+      (html.headers.get('content-security-policy') ?? '').includes('sandbox'),
+    JSON.stringify([...html.headers]),
+  );
+  let size = 0;
+  for await (const chunk of (await relay('endless')).body) if ((size += chunk.length) > 5_000_000) break;
+  check('an endless file is streamed, not collected', size > 5_000_000, String(size));
+
+  await save('admin', false);
+  check('a source that is not local has no way to private addresses', (await open('one')).status === 403);
+  const log = spawnSync('docker', ['logs', name], { encoding: 'utf8' });
+  check('relay addresses stay out of the log', !(log.stdout + log.stderr).includes('/iptv/relay'));
 });
 
 console.log(`\n${image}: trusting no proxies`);

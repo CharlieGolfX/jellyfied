@@ -1,6 +1,7 @@
 import { Search as SearchIcon } from 'lucide-react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CARD_QUERY } from '@/api/queries';
 import type { ItemsResult } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
@@ -9,7 +10,10 @@ import { PersonCard } from '@/components/media/PersonCard';
 import { SEARCH_TYPES } from '@/components/layout/SearchBox';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { EmptyState, ErrorState } from '@/components/ui/States';
+import { useIptvChannels } from '@/iptv/api';
+import { filterChannels } from '@/iptv/playlist';
 import { usePageTitle } from '@/lib/usePageTitle';
+import { ChannelLogo } from './iptv/ChannelLogo';
 import { t, tRich } from '@/i18n';
 
 const GROUPS: { type: string; title: string }[] = [
@@ -30,6 +34,8 @@ export default function SearchPage() {
   const { userId } = useSession();
   const [params] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
+  const iptv = useIptvChannels(q.length > 0);
+  const channels = useMemo(() => (q ? filterChannels(iptv.channels, { query: q, category: '', country: '' }) : []), [iptv.channels, q]);
   usePageTitle(q ? `“${q}”` : t('common.search'));
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -58,7 +64,7 @@ export default function SearchPage() {
   if (isLoading) return <PageSpinner />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
 
-  const total = (data?.items.length ?? 0) + (data?.people.length ?? 0);
+  const total = (data?.items.length ?? 0) + (data?.people.length ?? 0) + channels.length;
 
   return (
     <div className="space-y-9 py-6 sm:py-8">
@@ -77,6 +83,20 @@ export default function SearchPage() {
         <HubRow title={t('search.people')}>
           {data!.people.map((p) => (
             <PersonCard key={p.Id} person={{ Id: p.Id, Name: p.Name ?? '', PrimaryImageTag: p.ImageTags?.Primary, Type: undefined }} />
+          ))}
+        </HubRow>
+      )}
+      {channels.length > 0 && (
+        <HubRow title={t('iptv.channelsTitle')} to={`/iptv?q=${encodeURIComponent(q)}`}>
+          {channels.slice(0, 30).map((c) => (
+            <Link
+              key={c.id}
+              to={`/iptv/watch/${c.id}?q=${encodeURIComponent(q)}`}
+              className="flex w-64 shrink-0 items-center gap-3 rounded-md bg-white/5 p-2 hover:bg-white/10"
+            >
+              <ChannelLogo channel={c} />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span>
+            </Link>
           ))}
         </HubRow>
       )}

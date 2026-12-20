@@ -10,6 +10,8 @@ import { thirdPartyNotices } from './scripts/third-party-notices.mjs';
 import picker from './docker/syncplay-picker.js';
 // @ts-expect-error -- plain JavaScript for nginx, without type declarations
 import statsCompare from './docker/stats-compare.js';
+// @ts-expect-error -- a plain script without type declarations
+import { iptvDevServer } from './scripts/iptv-dev.mjs';
 import { createHash } from 'node:crypto';
 
 /** A request body, as nginx's njs reads it: a body that isn't JSON counts as an empty one. */
@@ -176,6 +178,14 @@ export default defineConfig(({ mode }) => {
                 );
             });
           });
+        },
+      },
+      {
+        // IPTV's settings, channel lists and relay, which the container answers with njs.
+        name: 'jellyfied-dev-iptv',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use('/jellyfied-api/iptv/', iptvDevServer(target));
         },
       },
       {

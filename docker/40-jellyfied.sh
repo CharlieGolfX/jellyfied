@@ -139,11 +139,13 @@ DATA_DIR="${JELLYFIED_DATA_DIR:-/var/lib/jellyfied}"
 PICKER_STATE=""
 STATS_STATE=""
 SETTINGS_STATE=""
+IPTV_STATE=""
 if [ -n "$JELLYFIN_URL" ]; then
   if mkdir -p "$DATA_DIR" 2>/dev/null && [ -w "$DATA_DIR" ]; then
     PICKER_STATE=" state=${DATA_DIR}/syncplay-picker.json"
     STATS_STATE=" state=${DATA_DIR}/stats-compare.json"
     SETTINGS_STATE=" state=${DATA_DIR}/stats-settings.json"
+    IPTV_STATE=" state=${DATA_DIR}/iptv.json"
     log "SyncPlay picker and stats comparisons kept in ${DATA_DIR}"
   else
     log "SyncPlay picker and stats comparisons kept in memory only: ${DATA_DIR} is not writable"
@@ -153,6 +155,14 @@ fi
 # How many people have to take part before Your stats compares anyone (at least 2).
 STATS_MIN_USERS=$(printf '%s' "${JELLYFIED_STATS_MIN_USERS:-3}" | tr -cd '0-9')
 [ -z "$STATS_MIN_USERS" ] || [ "$STATS_MIN_USERS" -lt 2 ] && STATS_MIN_USERS=3
+
+# What the IPTV relay signs its addresses with: new at every start, and only nginx can read it.
+IPTV_KEY=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+# How addresses on the internet are looked up, for IPTV.
+IPTV_NS=$(awk '/^nameserver/ { print $2; exit }' /etc/resolv.conf 2>/dev/null || true)
+case "$IPTV_NS" in
+  *:*) IPTV_NS="[$IPTV_NS]" ;;
+esac
 
 # ---------------------------------------------------------------------------
 # nginx site
@@ -165,6 +175,8 @@ fi
 
 PROXY_BLOCK=""
 UPSTREAM_BLOCK=""
+IPTV_HEADERS=/tmp/jellyfied-iptv-headers.conf
+IPTV_FETCH=/tmp/jellyfied-iptv-fetch.conf
 if [ -n "$JELLYFIN_URL" ]; then
   case "$JELLYFIN_URL" in
     http://* | https://*) ;;
@@ -296,6 +308,72 @@ if [ -n "$JELLYFIN_URL" ]; then
         js_content stats.serveSettings;
     }
 
+    # IPTV (/etc/nginx/njs/iptv.js): settings, channel lists and guides, and addresses for the relay.
+    location ^~ /jellyfied-api/iptv/ {
+        limit_req zone=jellyfied_picker burst=50 nodelay;
+        limit_req_status 429;
+        client_max_body_size 64k;
+        client_body_buffer_size 64k;
+        include ${HEADERS};
+        js_content iptv.serve;
+    }
+
+    # The IPTV relay. Only addresses signed by the above get through; they can hold someone's
+    # subscription, so they stay out of the log.
+    location = /jellyfied-api/iptv/relay {
+        access_log off;
+        include ${IPTV_HEADERS};
+        js_content iptv.serveRelay;
+    }
+
+    # What fetches things for IPTV, from addresses njs has approved. Nothing about the visitor is
+    # passed on, and the reply can't steer nginx (X-Accel-Redirect and the like).
+    location = /_jellyfied_iptv_list {
+        internal;
+        access_log off;
+        include ${IPTV_FETCH};
+        proxy_cache jellyfied_iptv_files;
+        proxy_cache_key \$iptv_local\$iptv_url;
+        proxy_cache_valid 200 1h;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+        proxy_no_cache \$iptv_blocked;
+        subrequest_output_buffer_size 32m;
+    }
+    location = /_jellyfied_iptv_guide {
+        internal;
+        access_log off;
+        include ${IPTV_FETCH};
+        include ${IPTV_HEADERS};
+        js_body_filter iptv.guardBody buffer_type=buffer;
+        proxy_cache jellyfied_iptv_files;
+        proxy_cache_key \$iptv_local\$iptv_url;
+        proxy_cache_valid 200 3h;
+        proxy_cache_lock on;
+        proxy_cache_lock_timeout 60s;
+        proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+        proxy_no_cache \$iptv_blocked;
+        proxy_intercept_errors on;
+        recursive_error_pages on;
+        error_page 301 302 303 307 308 = @jellyfied_iptv_follow;
+    }
+    location = /_jellyfied_iptv_stream {
+        internal;
+        access_log off;
+        include ${IPTV_FETCH};
+        include ${IPTV_HEADERS};
+        js_body_filter iptv.guardBody buffer_type=buffer;
+        proxy_set_header Range \$http_range;
+        proxy_max_temp_file_size 0;
+        proxy_intercept_errors on;
+        recursive_error_pages on;
+        error_page 301 302 303 307 308 = @jellyfied_iptv_follow;
+    }
+    location @jellyfied_iptv_follow {
+        access_log off;
+        js_content iptv.follow;
+    }
+
     # How the picker asks Jellyfin who is calling and whether they are in the group: with the
     # caller's own headers, so with their own token and rights.
     location ~ ^/_jellyfied_jellyfin(?<jellyfin_sub>/.*)\$ {
@@ -332,9 +410,11 @@ fi
 # (administrators only) and the Cast SDK. Otherwise the server can live anywhere
 # (JELLYFIN_PUBLIC_URL, or one typed on the login screen), so they may go to any address.
 if [ -n "$JELLYFIN_URL" ] && [ -z "$JELLYFIN_PUBLIC_URL" ] && [ "$LOCK" = true ]; then
-  CONNECT_SRC="'self' https://api.github.com https://www.gstatic.com data: blob:"
-  MEDIA_SRC="'self' data: blob:"
-  log "Content-Security-Policy: API calls and media limited to this origin"
+  # While IPTV is on (Dashboard -> IPTV), channels play straight from their broadcasters, so then
+  # the policy allows other addresses too.
+  CONNECT_SRC="'self' https://api.github.com https://www.gstatic.com data: blob:\$iptv_csp"
+  MEDIA_SRC="'self' data: blob:\$iptv_csp"
+  log "Content-Security-Policy: API calls and media limited to this origin, unless IPTV is on"
 else
   CONNECT_SRC="* ws: wss: data: blob:"
   MEDIA_SRC="* data: blob:"
@@ -344,6 +424,33 @@ add_header X-Content-Type-Options nosniff always;
 add_header Referrer-Policy same-origin always;
 add_header X-Frame-Options DENY always;
 add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self'; img-src * data: blob:; media-src ${MEDIA_SRC}; connect-src ${CONNECT_SRC}; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+EOF
+
+# IPTV: what the relay passes on is not part of this site, and never a page or a script of it.
+cat >"$IPTV_HEADERS" <<EOF
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy no-referrer always;
+add_header Cache-Control "no-store" always;
+add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+EOF
+cat >"$IPTV_FETCH" <<EOF
+resolver ${IPTV_NS:-127.0.0.11} valid=60s ipv6=off;
+resolver_timeout 5s;
+proxy_pass \$iptv_url;
+proxy_method GET;
+proxy_http_version 1.1;
+proxy_pass_request_headers off;
+proxy_pass_request_body off;
+proxy_set_header Host \$proxy_host;
+proxy_set_header Connection "";
+proxy_set_header Accept "*/*";
+proxy_set_header User-Agent \$iptv_agent;
+proxy_set_header Referer \$iptv_referer;
+proxy_ssl_server_name on;
+proxy_connect_timeout 10s;
+proxy_read_timeout 30s;
+proxy_ignore_headers X-Accel-Redirect X-Accel-Expires X-Accel-Limit-Rate X-Accel-Buffering X-Accel-Charset Expires Cache-Control Set-Cookie Vary;
+js_header_filter iptv.guard;
 EOF
 
 cat >"$CONF" <<EOF
@@ -383,6 +490,20 @@ js_import stats from stats-compare.js;
 js_shared_dict_zone zone=jellyfied_stats:2m timeout=30d evict${STATS_STATE};
 # The administrators' choice of libraries the stats leave out: kept until changed.
 js_shared_dict_zone zone=jellyfied_settings:64k${SETTINGS_STATE};
+# IPTV: the administrators' sources, and the channel lists and guides kept for a while.
+js_import iptv from iptv.js;
+js_shared_dict_zone zone=jellyfied_iptv:256k${IPTV_STATE};
+js_set \$iptv_csp iptv.policy;
+js_set \$iptv_blocked iptv.blocked nocache;
+js_var \$jellyfied_iptv_key ${IPTV_KEY};
+js_var \$iptv_url;
+js_var \$iptv_local;
+js_var \$iptv_agent;
+js_var \$iptv_referer;
+js_var \$iptv_next;
+js_var \$iptv_link;
+js_var \$iptv_text;
+proxy_cache_path /tmp/jellyfied-iptv levels=1:2 keys_zone=jellyfied_iptv_files:1m max_size=500m inactive=6h use_temp_path=off;
 limit_req_zone \$binary_remote_addr zone=jellyfied_picker:1m rate=10r/s;
 
 server {
@@ -425,7 +546,7 @@ ${BASE_BLOCK}
         try_files \$uri =404;
     }
 
-    # Jellyfied's own API. Only the SyncPlay picker is behind it, and only with the proxy above.
+    # Jellyfied's own API: the SyncPlay picker, the stats and IPTV, and only with the proxy above.
     location ^~ /jellyfied-api/ {
         default_type application/json;
         include ${HEADERS};

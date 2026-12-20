@@ -16,7 +16,8 @@ npm run test:container        # build the image and test what it serves (needs D
 The development server proxies `/jellyfin` to `JELLYFIN_URL`, like the container does. Set
 `JELLYFIN_DEV_URL` if your machine reaches Jellyfin at a different address than the container,
 and `JELLYFIED_DEV_PORT` to use a port other than 5173. It also answers the SyncPlay picker, with
-the same code the container runs (`docker/syncplay-picker.js`), keeping its state in memory.
+the same code the container runs (`docker/syncplay-picker.js`), keeping its state in memory,
+and IPTV (`docker/iptv.js`, with `scripts/iptv-dev.mjs` fetching in nginx's place).
 
 Stack: React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React Router and hls.js.
 The Jellyfin API client is a thin typed `fetch` wrapper (`src/api/`).
@@ -39,7 +40,7 @@ src/
   player/video/ parts of the video player: stream handling, menus, shortcuts
   realtime/     WebSocket connection to the server
 e2e/            browser tests
-docker/         container entrypoint that writes config.js and the nginx site, SyncPlay picker
+docker/         container entrypoint that writes config.js and the nginx site, SyncPlay picker, IPTV
 docs/           these pages and the README screenshots
 scripts/        API type generation, screenshots, licence notices, release helpers
 ```

@@ -3,13 +3,16 @@ import { t } from '@/i18n';
 import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cardImage, imageSrc } from '@/api/images';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
 import { Img } from '@/components/ui/States';
 import { Spinner } from '@/components/ui/Spinner';
 import { fallbackIcon } from '@/components/media/PosterCard';
+import type { IptvChannel } from '@/iptv/playlist';
+import { IPTV, useIptvSettings } from '@/iptv/settings';
+import { ChannelLogo } from '@/pages/iptv/ChannelLogo';
 import { episodeLabel } from '@/lib/format';
 
 export const SEARCH_TYPES = [
@@ -56,6 +59,10 @@ function describe(item: BaseItemDto): string {
   return parts.filter(Boolean).join(' · ');
 }
 
+/** Something to go to: an item of the server, or an IPTV channel. */
+type Result = { key: string; to: string; title?: string | null; about: string; item?: BaseItemDto; channel?: IptvChannel };
+const MAX_CHANNELS = 4;
+
 export function SearchBox() {
   const api = useApi();
   const { userId } = useSession();
@@ -94,7 +101,35 @@ export function SearchBox() {
     staleTime: 30_000,
   });
 
-  const results = useMemo(() => (debounced.length >= 2 ? (data ?? []) : []), [data, debounced]);
+  // The channel lists, and the code for them, are only fetched once someone searches, and only where there is IPTV.
+  const client = useQueryClient();
+  const iptv = useIptvSettings().data;
+  const { data: channels } = useQuery({
+    queryKey: [IPTV, 'search', debounced, iptv?.sources],
+    queryFn: async () => (await import('@/iptv/api')).searchChannels(client, api, iptv?.sources ?? [], debounced, MAX_CHANNELS),
+    enabled: open && debounced.length >= 2 && Boolean(iptv?.enabled),
+    staleTime: 30_000,
+  });
+  const results = useMemo((): Result[] => {
+    if (debounced.length < 2) return [];
+    const items = (data ?? []).map((item) => ({
+      key: item.Id,
+      to: `/item/${item.Id}`,
+      title: item.Name,
+      about: describe(item),
+      item,
+    }));
+    return [
+      ...items,
+      ...(channels ?? []).map(({ channel, country }) => ({
+        key: channel.id,
+        to: `/iptv/watch/${channel.id}?q=${encodeURIComponent(debounced)}`,
+        title: channel.name,
+        about: [t('iptv.title'), country].filter(Boolean).join(' · '),
+        channel,
+      })),
+    ];
+  }, [data, debounced, channels]);
 
   // New results: nothing is highlighted yet.
   const [shown, setShown] = useState(results);
@@ -125,10 +160,10 @@ export function SearchBox() {
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
 
-  const go = (item: BaseItemDto) => {
+  const go = (result: Result) => {
     setOpen(false);
     inputRef.current?.blur();
-    navigate(`/item/${item.Id}`);
+    navigate(result.to);
   };
 
   const submit = () => {
@@ -195,29 +230,34 @@ export function SearchBox() {
           {results.length === 0 && !isFetching && (
             <div className="px-4 py-6 text-center text-sm text-muted">{t('search.noResultsFor', { query: debounced })}</div>
           )}
-          {results.map((item, i) => {
-            const src = imageSrc(api, cardImage(item, 'poster'), 96);
-            const round = item.Type === 'Person' || item.Type === 'MusicArtist';
+          {results.map((result, i) => {
+            const { item, channel } = result;
+            const round = item?.Type === 'Person' || item?.Type === 'MusicArtist';
             return (
               <button
-                key={item.Id}
+                key={result.key}
                 onMouseEnter={() => setActive(i)}
-                onClick={() => go(item)}
+                onClick={() => go(result)}
                 className={clsx(
                   'flex w-full items-center gap-3 px-3 py-2 text-left transition-colors',
                   i === active ? 'bg-white/10' : 'hover:bg-white/5',
                 )}
               >
-                <div className={clsx('relative h-12 w-8 shrink-0 overflow-hidden bg-base-800', round ? 'h-9 w-9 rounded-full' : 'rounded')}>
-                  <Img
-                    src={src}
-                    className="h-full w-full object-cover"
-                    fallback={<div className="flex h-full items-center justify-center text-faint">{fallbackIcon(item, 16)}</div>}
-                  />
-                </div>
+                {channel && <ChannelLogo channel={channel} />}
+                {item && (
+                  <div
+                    className={clsx('relative h-12 w-8 shrink-0 overflow-hidden bg-base-800', round ? 'h-9 w-9 rounded-full' : 'rounded')}
+                  >
+                    <Img
+                      src={imageSrc(api, cardImage(item, 'poster'), 96)}
+                      className="h-full w-full object-cover"
+                      fallback={<div className="flex h-full items-center justify-center text-faint">{fallbackIcon(item, 16)}</div>}
+                    />
+                  </div>
+                )}
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-medium">{item.Name}</div>
-                  <div className="truncate text-xs text-muted">{describe(item)}</div>
+                  <div className="truncate text-sm font-medium">{result.title}</div>
+                  <div className="truncate text-xs text-muted">{result.about}</div>
                 </div>
               </button>
             );

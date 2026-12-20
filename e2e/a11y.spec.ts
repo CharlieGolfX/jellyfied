@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mockJellyfin, signIn } from './mockJellyfin';
+import { mockIptv, mockJellyfin, signIn } from './mockJellyfin';
 
 /** Automated accessibility checks (axe, WCAG 2.1 A and AA) on the main pages, against the mocked server. */
 
@@ -58,6 +58,15 @@ test.describe('signed in', () => {
   test('account settings', async ({ page }) => {
     await page.goto('/settings');
     await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+  test('IPTV, and a channel', async ({ page }) => {
+    await mockIptv(page);
+    await page.goto('/iptv');
+    await expect(page.getByText('The Mock Report')).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await page.getByRole('link', { name: 'Mock Cine' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
     expect(await violations(page)).toEqual([]);
   });
 });
