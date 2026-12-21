@@ -11,6 +11,11 @@ shown in the account menu and on the login screen.
   the next four weeks, by day, with a play button for those already in the library, and a Missing tab
   with the episodes that have aired but aren't in the library, by show and season. It shows your
   favorite shows, or all shows.
+- **Library health** in the server dashboard: checks the video libraries for files the server
+  couldn't read, films, shows and episodes that are in the library more than once, films and shows
+  that aren't identified or have no poster, backdrop or overview, and videos without trickplay
+  images in libraries that make them. Each item can be opened, or refreshed (or its trickplay
+  images made again) from the list.
 
 ## [1.9.0] - 2026-12-20
 

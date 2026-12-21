@@ -213,6 +213,59 @@
       "waitTimeAfterFileChanges": "Tiempo de espera tras cambios en los archivos antes de analizar.",
       "zeroUsesCores": "0 usa el número de núcleos de la CPU."
     },
+    "health": {
+      "check": "Revisar bibliotecas",
+      "checkAgain": "Revisar de nuevo",
+      "checked": {
+        "one": "{items} elemento revisado {when}",
+        "other": "{items} elementos revisados {when}"
+      },
+      "checks": {
+        "duplicates": {
+          "description": "Películas o series con el mismo ID de TMDB, IMDb o TVDB, y episodios con el mismo número en la misma temporada.",
+          "title": "Más de una vez en la biblioteca"
+        },
+        "noBackdrop": {
+          "description": "Películas y series sin imagen de fondo.",
+          "title": "Sin fondo"
+        },
+        "noOverview": {
+          "description": "Películas y series sin descripción.",
+          "title": "Sin sinopsis"
+        },
+        "noPoster": {
+          "description": "Películas y series sin imagen principal.",
+          "title": "Sin póster"
+        },
+        "noTrickplay": {
+          "description": "Vídeos sin vistas previas en la barra de búsqueda, en bibliotecas donde se crean.",
+          "title": "Sin miniaturas de búsqueda"
+        },
+        "unidentified": {
+          "description": "Películas y series sin ID de TMDB, IMDb o TVDB. Identifícalas desde su menú.",
+          "title": "Sin identificar"
+        },
+        "unreadable": {
+          "description": "Vídeos sin duración: el archivo puede estar dañado, incompleto o en un formato que el servidor no sabe analizar.",
+          "title": "Archivos que el servidor no pudo leer"
+        }
+      },
+      "description": "Revisa las bibliotecas de vídeo en busca de archivos que el servidor no pudo leer, títulos que están dos veces en la biblioteca y metadatos, imágenes y miniaturas de búsqueda que faltan.",
+      "none": "Ninguno",
+      "notChecked": "Aún sin revisar",
+      "notCheckedHint": "La revisión lee cada película, serie y episodio, lo que tarda alrededor de un minuto en una biblioteca grande.",
+      "open": "Abrir {name}",
+      "progress": "Revisando {library}: {done} de {total} elementos",
+      "refresh": "Actualizar",
+      "refreshHint": "Actualiza sus metadatos e imágenes y vuelve a leer el archivo. Se conservan los metadatos y las imágenes que ya tiene.",
+      "refreshQueued": "En cola",
+      "regenerate": "Crear miniaturas",
+      "regenerateHint": "Vuelve a crear las miniaturas de búsqueda de este vídeo.",
+      "showAll": "Mostrar los {count}",
+      "starting": "Empezando…",
+      "stop": "Detener",
+      "title": "Estado de las bibliotecas"
+    },
     "iptv": {
       "addSource": "Añadir fuente",
       "allowRelay": "Permitir transmitir a través del servidor",
@@ -356,6 +409,7 @@
       "groupManage": "Gestionar",
       "groupServer": "Servidor",
       "libraries": "Bibliotecas",
+      "libraryHealth": "Estado de las bibliotecas",
       "logs": "Registros",
       "networking": "Red",
       "pageNotFound": "Página no encontrada",

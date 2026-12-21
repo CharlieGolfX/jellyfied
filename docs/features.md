@@ -182,6 +182,11 @@ Everything Jellyfied does, in detail. The [README](../README.md#features) has th
   Activity log, Devices, Plugins (installed, catalog and repositories, with a Configure link that
   opens the plugin's settings page in the Jellyfin web UI), Backups (create, list, restore),
   API keys and a Log viewer.
+- Library health: checks the video libraries, when you ask, for files the server couldn't read
+  (no duration), titles that are in the library more than once (the same TMDB, IMDb or TVDB ID, or
+  the same episode number in a season), films and shows that aren't identified or have no poster,
+  backdrop or overview, and videos without trickplay images in libraries that make them. Open an
+  item from the list, or refresh it (for trickplay: make its images again) right there.
 - Metadata editor ("Edit metadata" in an item's menu): titles, overview, dates, ratings, genres,
   tags, studios and external IDs; upload, delete or find artwork online; and Identify to match an
   item against the server's metadata providers again. For videos, a Segments tab lists the

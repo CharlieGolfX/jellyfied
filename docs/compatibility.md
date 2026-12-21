@@ -16,6 +16,9 @@
   certain Referer or User-Agent, or that come over http while Jellyfied is on https; *Stream through
   the server* gets around those. MPEG-DASH and Flash channels are left out of the list. Lists are
   read again after an hour and guides after three. There is no recording, casting or mini player.
+- Library health checks what the server lists for each item. It doesn't look for missing chapter
+  images or media segments, which the server only gives one item at a time, and it can't tell
+  why a file couldn't be read: the server's log has that.
 - Media segments can only be edited with the Intro Skipper plugin, whose segment editor API
   Jellyfied uses (Jellyfin itself only lists them). Without it the Segments tab is read-only.
 - "Download all" starts one download per file, since a browser can't build one archive without

@@ -213,6 +213,59 @@
       "waitTimeAfterFileChanges": "Ventetid etter filendringer før skanning.",
       "zeroUsesCores": "0 bruker antall CPU-kjerner."
     },
+    "health": {
+      "check": "Sjekk bibliotekene",
+      "checkAgain": "Sjekk på nytt",
+      "checked": {
+        "one": "{items} element sjekket {when}",
+        "other": "{items} elementer sjekket {when}"
+      },
+      "checks": {
+        "duplicates": {
+          "description": "Filmer eller serier med samme TMDB-, IMDb- eller TVDB-ID, og episoder med samme nummer i samme sesong.",
+          "title": "I biblioteket mer enn én gang"
+        },
+        "noBackdrop": {
+          "description": "Filmer og serier uten bakgrunnsbilde.",
+          "title": "Ingen bakgrunn"
+        },
+        "noOverview": {
+          "description": "Filmer og serier uten beskrivelse.",
+          "title": "Ingen beskrivelse"
+        },
+        "noPoster": {
+          "description": "Filmer og serier uten hovedbilde.",
+          "title": "Ingen plakat"
+        },
+        "noTrickplay": {
+          "description": "Videoer uten forhåndsvisning på søkelinjen, i biblioteker der slike bilder lages.",
+          "title": "Ingen forhåndsvisningsbilder"
+        },
+        "unidentified": {
+          "description": "Filmer og serier uten TMDB-, IMDb- eller TVDB-ID. Identifiser dem fra menyen deres.",
+          "title": "Ikke identifisert"
+        },
+        "unreadable": {
+          "description": "Videoer uten lengde: filen kan være skadet, ufullstendig eller i et format serveren ikke kan analysere.",
+          "title": "Filer serveren ikke kunne lese"
+        }
+      },
+      "description": "Går gjennom videobibliotekene etter filer serveren ikke kunne lese, titler som ligger i biblioteket to ganger, og manglende metadata, bilder og forhåndsvisningsbilder.",
+      "none": "Ingen",
+      "notChecked": "Ikke sjekket ennå",
+      "notCheckedHint": "Sjekken leser hver film, serie og episode, noe som tar et minutt eller så for et stort bibliotek.",
+      "open": "Åpne {name}",
+      "progress": "Sjekker {library}: {done} av {total} elementer",
+      "refresh": "Oppdater",
+      "refreshHint": "Oppdaterer metadata og bilder, og leser filen på nytt. Eksisterende metadata og bilder beholdes.",
+      "refreshQueued": "I kø",
+      "regenerate": "Lag forhåndsvisning",
+      "regenerateHint": "Lager forhåndsvisningsbildene for denne videoen på nytt.",
+      "showAll": "Vis alle {count}",
+      "starting": "Starter …",
+      "stop": "Stopp",
+      "title": "Bibliotekhelse"
+    },
     "iptv": {
       "addSource": "Legg til kilde",
       "allowRelay": "Tillat strømming gjennom serveren",
@@ -356,6 +409,7 @@
       "groupManage": "Administrer",
       "groupServer": "Server",
       "libraries": "Biblioteker",
+      "libraryHealth": "Bibliotekhelse",
       "logs": "Logger",
       "networking": "Nettverk",
       "pageNotFound": "Fant ikke siden",

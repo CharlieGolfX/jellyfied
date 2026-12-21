@@ -213,6 +213,59 @@
       "waitTimeAfterFileChanges": "Wait time after file changes before scanning.",
       "zeroUsesCores": "0 uses the number of CPU cores."
     },
+    "health": {
+      "check": "Check libraries",
+      "checkAgain": "Check again",
+      "checked": {
+        "one": "{items} item checked {when}",
+        "other": "{items} items checked {when}"
+      },
+      "checks": {
+        "duplicates": {
+          "description": "Films or shows with the same TMDB, IMDb or TVDB ID, and episodes with the same number in the same season.",
+          "title": "In the library more than once"
+        },
+        "noBackdrop": {
+          "description": "Films and shows without a background image.",
+          "title": "No backdrop"
+        },
+        "noOverview": {
+          "description": "Films and shows without a description.",
+          "title": "No overview"
+        },
+        "noPoster": {
+          "description": "Films and shows without a primary image.",
+          "title": "No poster"
+        },
+        "noTrickplay": {
+          "description": "Videos without seek-bar previews, in libraries where trickplay images are made.",
+          "title": "No trickplay images"
+        },
+        "unidentified": {
+          "description": "Films and shows without a TMDB, IMDb or TVDB ID. Identify them from their menu.",
+          "title": "Not identified"
+        },
+        "unreadable": {
+          "description": "Videos without a duration: the file may be damaged, incomplete or in a format the server can't probe.",
+          "title": "Files the server couldn't read"
+        }
+      },
+      "description": "Looks through the video libraries for files the server couldn't read, titles that are in the library twice, and missing metadata, artwork and trickplay images.",
+      "none": "None",
+      "notChecked": "Not checked yet",
+      "notCheckedHint": "Checking reads every film, show and episode, which takes a minute or so for a large library.",
+      "open": "Open {name}",
+      "progress": "Checking {library}: {done} of {total} items",
+      "refresh": "Refresh",
+      "refreshHint": "Refresh its metadata and images, and read the file again. Existing metadata and images are kept.",
+      "refreshQueued": "Queued",
+      "regenerate": "Make trickplay",
+      "regenerateHint": "Make the trickplay images for this video again.",
+      "showAll": "Show all {count}",
+      "starting": "Starting…",
+      "stop": "Stop",
+      "title": "Library health"
+    },
     "iptv": {
       "addSource": "Add source",
       "allowRelay": "Allow streaming through the server",
@@ -356,6 +409,7 @@
       "groupManage": "Manage",
       "groupServer": "Server",
       "libraries": "Libraries",
+      "libraryHealth": "Library health",
       "logs": "Logs",
       "networking": "Networking",
       "pageNotFound": "Page not found",

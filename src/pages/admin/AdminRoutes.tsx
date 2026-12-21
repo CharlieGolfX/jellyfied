@@ -6,6 +6,7 @@ import {
   DatabaseBackup,
   FileText,
   FileCog,
+  HeartPulse,
   Gauge,
   KeyRound,
   Library,
@@ -33,6 +34,7 @@ import DevicesPage from './Devices';
 import GeneralPage from './General';
 import IptvAdminPage from './Iptv';
 import LibrariesPage from './Libraries';
+import LibraryHealthPage from './LibraryHealth';
 import LogsPage from './Logs';
 import MetadataPage from './Metadata';
 import NetworkPage from './Network';
@@ -74,6 +76,12 @@ const NAV: { to: string; label: string; icon: ReactNode; end?: boolean; group: s
     label: t('admin.nav.branding'),
     icon: <Paintbrush size={18} />,
     group: t('admin.nav.groupServer'),
+  },
+  {
+    to: '/admin/health',
+    label: t('admin.nav.libraryHealth'),
+    icon: <HeartPulse size={18} />,
+    group: t('admin.nav.groupManage'),
   },
   {
     to: '/admin/tasks',
@@ -166,6 +174,7 @@ export default function AdminRoutes() {
           <Route path="backups" element={<BackupsPage />} />
           <Route path="playback" element={<PlaybackPage />} />
           <Route path="network" element={<NetworkPage />} />
+          <Route path="health" element={<LibraryHealthPage />} />
           <Route path="tasks" element={<TasksPage />} />
           <Route path="activity" element={<ActivityPage />} />
           <Route path="devices" element={<DevicesPage />} />
