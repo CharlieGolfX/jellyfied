@@ -89,7 +89,7 @@ export function formatDate(iso?: string | null, opts: Intl.DateTimeFormatOptions
 }
 
 /** How the server stores a day without a time: midnight, in UTC. */
-const MIDNIGHT = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?(Z|\+00:00)?)?$/;
+export const MIDNIGHT = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?(Z|\+00:00)?)?$/;
 
 /**
  * A day without a time of its own, such as a birthday or an air date: the same day everywhere. As a

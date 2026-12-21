@@ -23,6 +23,7 @@ const GlobalVideoPlayer = lazy(() => import('@/player/VideoPlayer'));
 const ItemPage = lazy(() => import('@/pages/item/ItemPage'));
 const SearchPage = lazy(() => import('@/pages/Search'));
 const FavoritesPage = lazy(() => import('@/pages/Favorites'));
+const CalendarPage = lazy(() => import('@/pages/Calendar'));
 const SettingsPage = lazy(() => import('@/pages/Settings'));
 const StatsPage = lazy(() => import('@/pages/Stats'));
 const WrappedPage = lazy(() => import('@/pages/wrapped/WrappedPage'));
@@ -147,6 +148,14 @@ export default function App() {
             element={
               <Lazy>
                 <SearchPage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="calendar"
+            element={
+              <Lazy>
+                <CalendarPage />
               </Lazy>
             }
           />

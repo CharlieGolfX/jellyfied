@@ -6,6 +6,12 @@ shown in the account menu and on the login screen.
 
 ## [Unreleased]
 
+### Added
+- **Calendar** in the sidebar, between Home and Favorites: the episodes of your shows that air in
+  the next four weeks, by day, with a play button for those already in the library, and a Missing tab
+  with the episodes that have aired but aren't in the library, by show and season. It shows your
+  favorite shows, or all shows.
+
 ## [1.9.0] - 2026-12-20
 
 ### Added

@@ -21,6 +21,11 @@ Everything Jellyfied does, in detail. The [README](../README.md#features) has th
 - Top bar with global search (type `/` to focus) and live results, collapsible library sidebar, account menu.
 - Notifications: a bell in the top bar lists new episodes of your favorite shows and new albums by
   your favorite artists, with a count of what is new since you last looked.
+- Calendar (in the sidebar): the episodes that air in the next four weeks, by day, with a play
+  button for those already in the library, and a Missing tab listing the episodes that have aired
+  but aren't in the library, by show and season (specials on request). It lists your favorite
+  shows, or all shows. Jellyfin only knows about episodes it doesn't have when its TV metadata
+  provider adds them to the library, so on some servers both lists stay empty.
 - Home: a featured title at the top, Continue Watching (in-progress plus next-up episodes merged
   into one row), Continue Listening, and Recently Added per library. "Customise home" at the
   bottom of the page reorders (drag, or the arrow buttons) or hides the rows and the featured title.

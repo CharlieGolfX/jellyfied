@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { GripVertical, Heart, Home, LayoutDashboard, TvMinimalPlay } from 'lucide-react';
+import { CalendarDays, GripVertical, Heart, Home, LayoutDashboard, TvMinimalPlay } from 'lucide-react';
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -159,6 +159,13 @@ export function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavig
         end
         icon={<Home size={20} strokeWidth={1.75} />}
         label={t('common.home')}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+      />
+      <SideLink
+        to="/calendar"
+        icon={<CalendarDays size={20} strokeWidth={1.75} />}
+        label={t('calendar.title')}
         collapsed={collapsed}
         onNavigate={onNavigate}
       />

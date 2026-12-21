@@ -56,6 +56,7 @@ The main points; [docs/features.md](docs/features.md) describes everything in de
 - Movies, shows, music, photos, books and mixed libraries, with search, sorting, filters and an A–Z
   bar. Stays fast in large libraries.
 - Playlists, collections, favorites and a Play later list, and bulk actions on several items.
+- A calendar of upcoming and missing episodes of your shows.
 - Live TV with a programme guide and recordings, and IPTV from channel lists (M3U).
 - Works with mouse, touch, keyboard, TV remote or gamepad.
 

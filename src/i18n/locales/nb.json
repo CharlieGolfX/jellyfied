@@ -642,6 +642,34 @@
       "switchTo": "Bytt til {userName}"
     }
   },
+  "calendar": {
+    "allShows": "Alle serier",
+    "favoriteShows": "Favorittserier",
+    "missing": "Mangler",
+    "missingCount": {
+      "one": "{count} mangler",
+      "other": "{count} mangler"
+    },
+    "missingSummary": {
+      "one": "{count} episode mangler",
+      "other": "{count} episoder mangler"
+    },
+    "noSeason": "Ingen sesong",
+    "nothingMissing": "Ingen episoder mangler",
+    "nothingUpcoming": {
+      "one": "Ingenting sendes det neste døgnet",
+      "other": "Ingenting sendes de neste {count} dagene"
+    },
+    "onlyFavorites": "Bare favorittseriene dine vises. Trykk på hjertet på en serie for å legge den til, eller bytt til Alle serier.",
+    "placeholdersHint": "Kalenderen viser episodene Jellyfin vet om, men ikke har. Serveren vet bare om dem når TV-metadataleverandøren legger dem til i biblioteket.",
+    "play": "Spill av {name}",
+    "showSpecials": "Vis spesialepisoder",
+    "title": "Kalender",
+    "today": "I dag",
+    "tomorrow": "I morgen",
+    "upcoming": "Kommende",
+    "whichShows": "Hvilke serier"
+  },
   "common": {
     "addToCollection": "Legg til i samling",
     "addToPlaylist": "Legg til i spilleliste",

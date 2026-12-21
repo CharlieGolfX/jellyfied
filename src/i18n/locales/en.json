@@ -642,6 +642,34 @@
       "switchTo": "Switch to {userName}"
     }
   },
+  "calendar": {
+    "allShows": "All shows",
+    "favoriteShows": "Favorite shows",
+    "missing": "Missing",
+    "missingCount": {
+      "one": "{count} missing",
+      "other": "{count} missing"
+    },
+    "missingSummary": {
+      "one": "{count} missing episode",
+      "other": "{count} missing episodes"
+    },
+    "noSeason": "No season",
+    "nothingMissing": "No missing episodes",
+    "nothingUpcoming": {
+      "one": "Nothing airs in the next day",
+      "other": "Nothing airs in the next {count} days"
+    },
+    "onlyFavorites": "Only your favorite shows are listed. Tap the heart on a show to add it, or switch to All shows.",
+    "placeholdersHint": "The calendar lists the episodes Jellyfin knows about but doesn't have. The server only knows about them when its TV metadata provider adds them to the library.",
+    "play": "Play {name}",
+    "showSpecials": "Show specials",
+    "title": "Calendar",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "upcoming": "Upcoming",
+    "whichShows": "Which shows"
+  },
   "common": {
     "addToCollection": "Add to collection",
     "addToPlaylist": "Add to playlist",

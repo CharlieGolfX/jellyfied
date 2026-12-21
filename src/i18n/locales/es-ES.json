@@ -642,6 +642,34 @@
       "switchTo": "Cambiar a {userName}"
     }
   },
+  "calendar": {
+    "allShows": "Todas las series",
+    "favoriteShows": "Series favoritas",
+    "missing": "Faltan",
+    "missingCount": {
+      "one": "falta {count}",
+      "other": "faltan {count}"
+    },
+    "missingSummary": {
+      "one": "Falta {count} episodio",
+      "other": "Faltan {count} episodios"
+    },
+    "noSeason": "Sin temporada",
+    "nothingMissing": "No falta ningún episodio",
+    "nothingUpcoming": {
+      "one": "No se emite nada el próximo día",
+      "other": "No se emite nada en los próximos {count} días"
+    },
+    "onlyFavorites": "Solo aparecen tus series favoritas. Toca el corazón de una serie para añadirla, o cambia a Todas las series.",
+    "placeholdersHint": "El calendario muestra los episodios que Jellyfin conoce pero no tiene. El servidor solo los conoce cuando su proveedor de metadatos de TV los añade a la biblioteca.",
+    "play": "Reproducir {name}",
+    "showSpecials": "Mostrar especiales",
+    "title": "Calendario",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "upcoming": "Próximos",
+    "whichShows": "Qué series"
+  },
   "common": {
     "addToCollection": "Añadir a una colección",
     "addToPlaylist": "Añadir a una lista de reproducción",
