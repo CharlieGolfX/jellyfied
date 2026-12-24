@@ -92,10 +92,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateAccounts = useCallback((change: (accounts: StoredSession[]) => StoredSession[]) => {
     setAccounts((prev) => {
-      const next = change(prev);
+      // Another tab may have added, locked or removed accounts since: change what is stored now.
+      // Without storage there is only what this tab knows.
+      const next = change(Array.isArray(readJson(ACCOUNTS_KEY)) ? loadAccounts() : prev);
       saveAccounts(next);
       return next;
     });
+  }, []);
+
+  // Other tabs' changes show up here too.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === ACCOUNTS_KEY) setAccounts(loadAccounts());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   /** What to do when the server rejects the token; set further down, once `expire` exists. */

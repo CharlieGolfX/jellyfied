@@ -1,5 +1,6 @@
 import type Hls from 'hls.js';
 import { t } from '@/i18n';
+import { mediaRecoveries } from './mediaRecoveries';
 
 /**
  * Plays an HLS stream in the video element through hls.js, which is fetched the first time a
@@ -35,7 +36,7 @@ export async function attachHlsJs({
     manifestLoadingTimeOut: 30_000,
     enableWorker: true,
   });
-  let mediaRecoveries = 0;
+  const mayRecover = mediaRecoveries();
   /** Parts the browser took without any of their picture showing up in what it has buffered. */
   const unbuffered = new Set<number | string>();
   hls.on(Events.ERROR, (_e, data) => {
@@ -50,8 +51,7 @@ export async function attachHlsJs({
       return;
     }
     if (!data.fatal) return;
-    if (data.type === ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
-      mediaRecoveries++;
+    if (data.type === ErrorTypes.MEDIA_ERROR && mayRecover()) {
       hls.recoverMediaError();
       return;
     }

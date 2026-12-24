@@ -1,14 +1,11 @@
-import { useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useEpisodes, useNextUp, useSeasons, useSimilar } from '@/api/queries';
-import { generateId } from '@/api/device';
 import type { BaseItemDto } from '@/api/types';
 import { Hub } from '@/components/media/Hub';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { episodeLabel, plural } from '@/lib/format';
-import { useAudioActions } from '@/player/AudioPlayerProvider';
-import type { VideoPlayerState } from '@/player/usePlay';
+import { usePlayList } from '@/player/usePlay';
 import { ActionBar, CastHub, CreditsList, DetailFrame, ExpandableText, MetaLine } from './common';
 import { EpisodeRow } from './EpisodeList';
 import { t, tRich } from '@/i18n';
@@ -59,25 +56,15 @@ export function SeriesDetails({ item }: { item: BaseItemDto }) {
   );
 }
 
-/** Plays an episode and queues the rest of the season around it. */
-function usePlayEpisodes(episodes: BaseItemDto[]) {
-  const navigate = useNavigate();
-  const audio = useAudioActions();
-  return useCallback(
-    (episode: BaseItemDto) => {
-      const ids = episodes.filter((e) => e.LocationType !== 'Virtual').map((e) => e.Id);
-      audio.pause();
-      const state: VideoPlayerState = { token: generateId(), queue: ids.length > 1 ? ids : undefined };
-      navigate(`/play/${episode.Id}`, { state });
-    },
-    [episodes, navigate, audio],
-  );
-}
-
 export function SeasonDetails({ item }: { item: BaseItemDto }) {
   const episodes = useEpisodes(item.SeriesId ?? undefined, item.Id);
   const list = episodes.data?.Items ?? [];
-  const play = usePlayEpisodes(list);
+  const playList = usePlayList();
+  /** Plays an episode and queues the rest of the season around it. */
+  const play = (episode: BaseItemDto) => {
+    const available = list.filter((e) => e.LocationType !== 'Virtual');
+    void playList(available, available.indexOf(episode));
+  };
   const count = list.length;
 
   return (

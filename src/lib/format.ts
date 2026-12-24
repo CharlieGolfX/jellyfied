@@ -52,8 +52,9 @@ export function formatRuntime(ticks?: number | null): string {
 /** How long something took, from seconds: "40 sec", "12 min", "1.5 hr". */
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '';
-  if (seconds < 60) return withUnit(Math.round(seconds), 'second');
-  if (seconds < 3600) return withUnit(Math.round(seconds / 60), 'minute');
+  // By what it rounds to: 59.7 seconds is a minute, not 60 seconds.
+  if (Math.round(seconds) < 60) return withUnit(Math.round(seconds), 'second');
+  if (Math.round(seconds / 60) < 60) return withUnit(Math.round(seconds / 60), 'minute');
   return withUnit(seconds / 3600, 'hour', { maximumFractionDigits: 1 });
 }
 

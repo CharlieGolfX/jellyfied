@@ -95,10 +95,11 @@ export class SyncPlayManager {
         this.toTabs({ kind: 'command', data: c });
         this.handleCommand(c);
       }),
-      // After a page reload, pick the group up again.
+      // After a page reload, or once a lost connection is back, pick the group up again.
       socket.onOpen(() => {
+        if (this.snapshot.group) return this.rejoin(this.snapshot.group.GroupId);
         const id = storedGroup();
-        if (id && !this.inGroup) void this.joinGroup(id).catch(() => storeGroup(null));
+        if (id) void this.joinGroup(id).catch(() => storeGroup(null));
       }),
     );
     // A new tab: another one may already be in a group, which then is this tab's too.
@@ -227,6 +228,25 @@ export class SyncPlayManager {
     await this.api.post('/SyncPlay/Join', { GroupId: groupId });
   }
 
+  /**
+   * The server takes a member out as soon as its connection is lost, and says nothing about it when
+   * it is back: join again, or this browser would quietly drift away from the others. The tab that
+   * plays along does it for the other tabs. This doesn't make it the playing one, as joining does.
+   */
+  private rejoin(groupId: string) {
+    const tab = playingTab();
+    if (tab && tab !== this.tabId) return;
+    void this.api
+      .post('/SyncPlay/Join', { GroupId: groupId })
+      // Someone who had stopped watching here still doesn't want the others to wait for them.
+      .then(() => (this.snapshot.following ? undefined : this.api.post('/SyncPlay/SetIgnoreWait', { IgnoreWait: true })))
+      .catch((err: unknown) => {
+        if (this.snapshot.group?.GroupId !== groupId) return;
+        this.onNotice?.({ type: 'error', message: err instanceof Error ? err.message : t('player.syncPlay.groupGone') });
+        this.clearGroup();
+      });
+  }
+
   async leaveGroup() {
     await this.api.post('/SyncPlay/Leave');
   }
@@ -255,6 +275,11 @@ export class SyncPlayManager {
       case 'GroupJoined': {
         const group = fromServer(u.Data as SyncPlayGroup);
         storeGroup(group.GroupId);
+        // Back in the group it never meant to leave: what plays here goes on, and the queue follows.
+        if (this.snapshot.group?.GroupId === group.GroupId) {
+          this.update({ group });
+          break;
+        }
         this.queue = null;
         this.clock.start();
         this.update({ group, hasQueue: false, following: true, playlistItemId: null });
@@ -308,8 +333,12 @@ export class SyncPlayManager {
     if (!current || !this.snapshot.following) return;
     this.onQueue?.(this.queueState());
     if (!['NewPlaylist', 'SetCurrentItem', 'NextItem', 'PreviousItem'].includes(q.Reason)) return;
-    // Already on this entry (e.g. the server re-sent the queue): nothing to open.
-    if (this.follower?.playlistItemId === current.PlaylistItemId) return;
+    // Already on this entry: nothing to open. The server sends the queue as new to someone who has
+    // joined (again), and holds the whole group until that member says it is ready.
+    if (this.follower?.playlistItemId === current.PlaylistItemId) {
+      if (q.Reason === 'NewPlaylist') this.follower.joinedAgain();
+      return;
+    }
     if (!this.playsAlong(direct)) return;
     this.open(current, q);
   }

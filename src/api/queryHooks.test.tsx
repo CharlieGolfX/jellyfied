@@ -80,6 +80,35 @@ describe('useInfiniteItems', () => {
     expect(result.current.data!.pages.flatMap((p) => p.Items).map((i) => i.Id)).toEqual(Array.from({ length: 226 }, (_, i) => `t${i}`));
   });
 
+  it('shows every title once in a random order, and keeps that order when loaded again', async () => {
+    const all = Array.from({ length: 230 }, (_, i) => `t${i}`);
+    let shuffled = 0;
+    api.get.mockImplementation(async (_path: string, q: { ids?: string[]; sortBy?: string; limit?: number; parentId: string }) => {
+      expect(q.parentId).toBe('p');
+      if (q.ids) return { Items: q.ids.map((Id) => ({ Id })), TotalRecordCount: q.ids.length };
+      // Another order each time, as the server does it.
+      expect(q.sortBy).toBe('Random');
+      shuffled++;
+      const Items = [...all.slice(shuffled * 40), ...all.slice(0, shuffled * 40)].map((Id) => ({ Id }));
+      return { Items: Items.slice(0, q.limit), TotalRecordCount: all.length };
+    });
+    const { result } = run(() => useInfiniteItems({ parentId: 'p', sortBy: 'Random', sortOrder: 'Ascending' }));
+    const shown = () => result.current.data!.pages.flatMap((p) => p.Items).map((i) => i.Id);
+    await settle();
+    expect(result.current.data!.pages[0].TotalRecordCount).toBe(230);
+    while (result.current.hasNextPage) {
+      await act(() => result.current.fetchNextPage());
+      await settle();
+    }
+    const first = shown();
+    expect(first).toHaveLength(230);
+    expect(new Set(first).size).toBe(230);
+    await act(() => client.invalidateQueries({ queryKey: [MEDIA] }));
+    await settle();
+    expect(shown()).toEqual(first);
+    expect(shuffled).toBe(1);
+  });
+
   it('waits until it is wanted', async () => {
     const asked = library(10);
     run(() => useInfiniteItems({}, false));

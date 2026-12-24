@@ -558,3 +558,65 @@ describe('when the picture is shown elsewhere', () => {
     expect(m.hls).toHaveLength(0);
   });
 });
+
+describe('when something goes wrong', () => {
+  const resumed = () => item({ MediaType: 'Video', UserData: { PlaybackPositionTicks: 12_000_000_000 } as BaseItemDto['UserData'] });
+
+  it('falls back to a transcode from where the video was to resume, not from the beginning', async () => {
+    serverAnswers({}, TRANSCODE);
+    await start({ item: resumed() });
+    // The file can't be opened at all: the error comes before the browser knows of a position.
+    Object.defineProperty(video, 'error', { configurable: true, value: { code: 4, message: '' } });
+    fire('error');
+    await settle();
+    expect(m.post.mock.calls.map(([, body]) => (body as { StartTimeTicks: number }).StartTimeTicks)).toEqual([
+      12_000_000_000, 12_000_000_000,
+    ]);
+  });
+
+  it('tries again from where the video was to resume, with the tracks that were chosen', async () => {
+    m.post.mockRejectedValueOnce(new Error('offline'));
+    const { result } = await start({ item: resumed(), navState: { audioStreamIndex: 1, subtitleStreamIndex: 2 } });
+    expect(result.current.error).toBe('offline');
+    act(() => result.current.retry());
+    await settle();
+    expect(m.post.mock.calls[1][1]).toMatchObject({ StartTimeTicks: 12_000_000_000, AudioStreamIndex: 1, SubtitleStreamIndex: 2 });
+  });
+
+  it('starts a new stream where playback is, not where it began, also at the very beginning', async () => {
+    const { result } = await start({ item: resumed() });
+    fire('playing');
+    video.currentTime = 0;
+    act(() => result.current.changeAudio(2));
+    await settle();
+    expect(m.post.mock.calls.at(-1)![1]).toMatchObject({ StartTimeTicks: 0 });
+  });
+
+  it('keeps the sign-in to itself when subtitles are on another server', async () => {
+    const elsewhere = sub(2, 'subrip', { DeliveryUrl: 'https://elsewhere.example/film.vtt' });
+    serverAnswers({ MediaStreams: [STREAMS[0], STREAMS[1], elsewhere] });
+    const { result } = await start();
+    act(() => result.current.changeSubtitle(2));
+    await settle();
+    const [url, init] = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls[0];
+    expect(url).toBe('https://elsewhere.example/film.vtt');
+    expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+  });
+});
+
+describe('known problems', () => {
+  it('shows no subtitles after switching them off, however late the server answers', async () => {
+    let answer: (response: unknown) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((resolve) => (answer = resolve))),
+    );
+    const { result } = await start();
+    act(() => result.current.changeSubtitle(2));
+    act(() => result.current.changeSubtitle(-1));
+    answer({ ok: true, status: 200, text: () => Promise.resolve('WEBVTT\n') });
+    await settle();
+    expect(result.current.stream?.subIndex).toBe(-1);
+    expect(result.current.subtitleKind).toBe('none');
+  });
+});

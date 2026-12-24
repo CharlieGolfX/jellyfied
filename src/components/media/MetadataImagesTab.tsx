@@ -6,6 +6,7 @@ import { MEDIA } from '@/api/queries';
 import type { BaseItemDto, ImageType } from '@/api/types';
 import { useApi } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/Modal';
 import { Spinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
@@ -32,6 +33,7 @@ export function ImagesTab({ item }: { item: BaseItemDto }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadType = useRef<ImageType>('Primary');
   const [searching, setSearching] = useState<ImageType | null>(null);
+  const [deleting, setDeleting] = useState<ImageInfo | null>(null);
 
   const images = useQuery({
     queryKey: ['metadata-editor-images', item.Id],
@@ -65,6 +67,7 @@ export function ImagesTab({ item }: { item: BaseItemDto }) {
       ),
     onSuccess: () => {
       toast.success(t('media.metadataImagesTab.imageRemoved'));
+      setDeleting(null);
       changed();
     },
     onError: (e) => toast.error(e),
@@ -150,11 +153,11 @@ export function ImagesTab({ item }: { item: BaseItemDto }) {
                       {img.Width && img.Height ? `${img.Width}×${img.Height}` : ''}
                     </figcaption>
                     <button
-                      onClick={() => remove.mutate(img)}
+                      onClick={() => setDeleting(img)}
                       disabled={remove.isPending}
                       aria-label={t('media.metadataImagesTab.deleteKindImage', { kind: label.toLowerCase() })}
                       title={t('media.metadataImagesTab.deleteImageTitle')}
-                      className="absolute top-1.5 right-1.5 rounded-full bg-black/70 p-1.5 text-white opacity-0 transition-opacity group-hover/img:opacity-100 hover:bg-danger focus:opacity-100"
+                      className="absolute top-1.5 right-1.5 rounded-full bg-black/70 p-1.5 text-white opacity-0 transition-opacity group-hover/img:opacity-100 hover:bg-danger focus:opacity-100 pointer-coarse:opacity-100"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -165,6 +168,16 @@ export function ImagesTab({ item }: { item: BaseItemDto }) {
           </section>
         );
       })}
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t('media.metadataImagesTab.deleteImageTitle')}
+        danger
+        confirmLabel={t('common.delete')}
+        loading={remove.isPending}
+        message={t('media.metadataImagesTab.deleteConfirm')}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && remove.mutate(deleting)}
+      />
     </div>
   );
 }

@@ -17,6 +17,60 @@ shown in the account menu and on the login screen.
   images in libraries that make them. Each item can be opened, or refreshed (or its trickplay
   images made again) from the list.
 
+### Changed
+- Artists, album artists, studios, genres and tags are edited one per line, no longer separated by
+  commas.
+- Removing a folder from a library, removing a user's password and deleting a picture ask first.
+- Menus can be used with the arrow keys, and Tab stays inside an open dialog.
+- The library health check stops when its page is left.
+- The rest of the interface's text is translated: credits, playback info, and messages about saved
+  settings.
+
+### Fixed
+- Stopping a video no longer resets where it was left to the beginning.
+- Saving an item's metadata no longer splits names that contain a comma, such as "Earth, Wind & Fire".
+- A video that falls back to transcoding, or is tried again, continues where it was, with the audio
+  and subtitles that were chosen.
+- The player and the library and item pages stay open when loading their details again fails.
+- SyncPlay: after a lost connection, the app joins its group again and catches up.
+- Playing from a season's or an album's list starts it for the SyncPlay group, or on the device
+  picked with Play on.
+- Long selections and queues (more than about 200 items) work: adding them to a playlist or
+  collection, playing them together, and playing them from another device.
+- A library in random order shows every title once, also when it has more than 100.
+- Shows and seasons with more than 500 episodes continue at the next episode, not at the first.
+- Preferences changed on one device no longer undo what another device changed since, and saving the
+  playback preferences no longer undoes a new order of the libraries.
+- A language or volume normalization set back to its default no longer returns from another device
+  that still had the old choice.
+- Preferences changed offline or right before the app is closed are kept, and sent to the account the
+  next time. If another device changed the same preference in the meantime, that change counts.
+- Accounts added, locked with a PIN or removed in one tab stay that way when another tab is used.
+- Music: a song that doesn't play is named and skipped instead of silently ending the queue, a song
+  that is in the queue twice plays twice, and the media keys work again after a video was watched.
+- A video that is in the queue twice no longer makes the queue start over, and a subtitle track that
+  is slow to load no longer appears after another choice was made.
+- Long sessions no longer end at the third picture that couldn't be decoded.
+- The volume of another device follows the slider while it is dragged.
+- SyncPlay: the music queue plays and removes the right song when the group's queue also has videos,
+  or has a song twice.
+- Favorites, a library's recommendations, the search box and the dashboard's playback settings say so
+  when they couldn't be loaded, instead of looking empty or loading forever.
+- Dashboard: editing a user no longer loses changes when the user is loaded again, number fields can
+  be emptied to type another number, signing out all devices goes on when one fails, an access
+  schedule can't end before it starts, and an item in two libraries is no duplicate of itself.
+- Intros and other segments that weren't changed are saved exactly as they were.
+- The Missing tab of the calendar lists everything, also with more than 3000 episodes.
+- IPTV: one bad address no longer hides a whole channel list, a changed guide address is used right
+  away, and guides without end times work.
+- Buttons that only appeared under a mouse pointer can be seen on touch screens.
+- Deleting an item that was opened by its address goes to the home page instead of out of the app.
+- A person's page shows all their films and shows.
+
+### Security
+- The sign-in is only sent along with subtitles that come from the Jellyfin server itself.
+- Wrong PINs that are tried at the same time each count towards the limit.
+
 ## [1.9.0] - 2026-12-20
 
 ### Added

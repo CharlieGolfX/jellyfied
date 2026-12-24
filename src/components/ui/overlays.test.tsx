@@ -113,6 +113,28 @@ describe('Modal', () => {
     expect(titles()).toEqual([]);
   });
 
+  it('keeps Tab inside', () => {
+    render(
+      <>
+        <button>Behind</button>
+        <Modal open title="Settings" onClose={() => {}}>
+          <input aria-label="Name" />
+          <button disabled>Off</button>
+        </Modal>
+      </>,
+    );
+    const [close, name] = [button('Close'), document.querySelector('input')!];
+    // Backwards from the dialog itself, which has the focus to begin with.
+    expect(press('Tab', undefined, { shiftKey: true })).toBe(true);
+    expect(document.activeElement).toBe(name);
+    press('Tab');
+    expect(document.activeElement).toBe(close);
+    // In between it is the browser's own.
+    expect(press('Tab')).toBe(false);
+    press('Tab', undefined, { shiftKey: true });
+    expect(document.activeElement).toBe(name);
+  });
+
   it('with an open menu in it: Escape closes the menu first', async () => {
     const onClose = vi.fn();
     render(
@@ -175,6 +197,22 @@ describe('Menu', () => {
     await click(button('More'));
     await click(button('More'));
     expect(menu()).toBeNull();
+  });
+
+  it('is used with the keyboard, and gives the focus back to its button', async () => {
+    const onSelect = vi.fn();
+    await open([{ label: 'One' }, { label: 'Off', disabled: true }, { label: 'Two' }, { label: 'Three', onSelect }]);
+    const focused = () => document.activeElement!.textContent;
+    expect(focused()).toBe('One');
+    const went = ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'Home', 'End'].map((key) => (press(key), focused()));
+    expect(went).toEqual(['Two', 'Three', 'One', 'Three', 'One', 'Three']);
+    await click(document.activeElement!);
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(focused()).toBe('More');
+    await click(button('More'));
+    press('Tab');
+    expect(menu()).toBeNull();
+    expect(focused()).toBe('More');
   });
 
   it('stays open for a list to tick, and says what is ticked', async () => {

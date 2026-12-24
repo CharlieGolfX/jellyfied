@@ -18,6 +18,22 @@ interface ModalProps {
 
 const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
 
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+
+/** Keeps Tab inside the dialog on top: what is behind it can't be used while it is open. */
+function keepFocus(e: KeyboardEvent, panel: HTMLElement | null) {
+  if (e.key !== 'Tab' || !panel || [...document.querySelectorAll('[aria-modal="true"]')].at(-1) !== panel) return;
+  const active = document.activeElement;
+  // A menu opened from the dialog is outside of it, and sees to its own keys.
+  if (active && active !== document.body && !panel.contains(active)) return;
+  const all = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.checkVisibility?.() ?? true);
+  const [first, last] = [all[0], all.at(-1)];
+  const atStart = active === first || active === panel || active === document.body;
+  if (e.shiftKey ? !atStart : active !== last && active !== document.body && first) return;
+  e.preventDefault();
+  (e.shiftKey ? last : first)?.focus();
+}
+
 export function Modal({ open, onClose, title, children, footer, size = 'md' }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useLatest(onClose);
@@ -28,7 +44,10 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: M
     const offEscape = onEscape(() => onCloseRef.current());
     const prev = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
+    const onTab = (e: KeyboardEvent) => keepFocus(e, panelRef.current);
+    document.addEventListener('keydown', onTab);
     return () => {
+      document.removeEventListener('keydown', onTab);
       offEscape();
       prev?.focus?.();
     };
@@ -80,7 +99,16 @@ interface ConfirmProps {
   onClose: () => void;
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', danger, loading, onConfirm, onClose }: ConfirmProps) {
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel = t('common.confirm'),
+  danger,
+  loading,
+  onConfirm,
+  onClose,
+}: ConfirmProps) {
   return (
     <Modal
       open={open}

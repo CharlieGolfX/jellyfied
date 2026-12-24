@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { IDS_AT_ONCE } from '@/api/ids';
 import { CARD_FIELDS, MEDIA, useItems } from '@/api/queries';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
@@ -120,7 +121,8 @@ export function ArtistDetails({ item }: { item: BaseItemDto }) {
   const appearsOn = useItems(
     {
       contributingArtistIds: item.Id,
-      excludeItemIds: albums.data?.Items.map((a) => a.Id).join(',') || undefined,
+      // As many as fit in an address: the newest, as these are sorted the same way. The rest go below.
+      excludeItemIds: albums.data?.Items.slice(0, IDS_AT_ONCE).map((a) => a.Id),
       recursive: true,
       includeItemTypes: 'MusicAlbum',
       sortBy: 'PremiereDate,ProductionYear,SortName',

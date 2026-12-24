@@ -29,7 +29,7 @@ vi.mock('./SyncPlayProvider', () => ({ useSyncPlayManager: () => m.sync }));
 vi.mock('./castTarget', () => ({ getCastTarget: () => m.castTarget, sendRemotePlay: m.sendRemotePlay }));
 vi.mock('./chromecast', () => ({ getChromecast: () => m.chromecast, castPlay: m.castPlay }));
 
-import { isPlayable, supportsInstantMix, supportsWatchedState, usePlay } from './usePlay';
+import { isPlayable, supportsInstantMix, supportsWatchedState, usePlay, usePlayList } from './usePlay';
 
 const item = (patch: Partial<BaseItemDto>) => ({ Id: 'x', Type: 'Movie', MediaType: 'Video', IsFolder: false, ...patch }) as BaseItemDto;
 const list = (items: BaseItemDto[]) => ({ Items: items, TotalRecordCount: items.length });
@@ -37,11 +37,14 @@ const list = (items: BaseItemDto[]) => ({ Items: items, TotalRecordCount: items.
 let host: HTMLDivElement;
 let root: Root;
 let play: ReturnType<typeof usePlay>;
+let playList: ReturnType<typeof usePlayList>;
 
 function Probe() {
   const value = usePlay();
+  const listValue = usePlayList();
   useEffect(() => {
     play = value;
+    playList = listValue;
   });
   return null;
 }
@@ -260,5 +263,104 @@ describe('usePlay on another device', () => {
     m.sendRemotePlay.mockRejectedValue(new Error('gone'));
     await play(item({ Id: 'movie-1' }));
     expect(m.toast.error).toHaveBeenCalled();
+  });
+});
+
+describe('long shows', () => {
+  const episodes = (from: number, to: number, Played = false) =>
+    Array.from({ length: to - from + 1 }, (_, i) =>
+      item({ Id: `e${from + i}`, Type: 'Episode', UserData: { Played, PlaybackPositionTicks: 7 } as BaseItemDto['UserData'] }),
+    );
+  /** A show of 900 episodes, watched up to 699. Gives out 500 at a time, as asked. */
+  const all = [...episodes(1, 699, true), ...episodes(700, 900)];
+  beforeEach(() => {
+    m.api.get.mockImplementation(async (path: string, q: { limit: number; startItemId?: string; startIndex?: number }) => {
+      if (path === '/Shows/NextUp') return list([all[699]]);
+      const from = q.startItemId ? all.findIndex((e) => e.Id === q.startItemId) : (q.startIndex ?? 0);
+      return { Items: all.slice(from, from + q.limit), TotalRecordCount: all.length };
+    });
+  });
+  const played = () =>
+    m.navigate.mock.calls.map(([to, { state }]) => [to, (state as { queue: string[] }).queue.length] as [string, number]);
+
+  it('continue at the next episode to watch when it is beyond what one request returns', async () => {
+    await play(item({ Id: 'show-1', Type: 'Series', MediaType: undefined, IsFolder: true }));
+    expect(played()).toEqual([['/play/e700', 201]]);
+  });
+
+  it('do so in one endless season too', async () => {
+    await play(item({ Id: 'season-1', SeriesId: 'show-1', Type: 'Season', MediaType: undefined, IsFolder: true }));
+    expect(played()).toEqual([['/play/e700', 400]]);
+  });
+
+  it('do so on a Chromecast', async () => {
+    m.chromecast = { status: 'connected', deviceName: 'TV' };
+    await play(item({ Id: 'show-1', Type: 'Series', MediaType: undefined, IsFolder: true }));
+    const [, items] = m.castPlay.mock.calls[0] as [unknown, BaseItemDto[]];
+    expect(items[0].Id).toBe('e700');
+    expect(items).toHaveLength(100);
+  });
+
+  it('start a season again when all of it is watched, without asking for ever', async () => {
+    m.api.get.mockImplementation(async (_path: string, q: { limit: number; startIndex?: number }) => ({
+      Items: episodes(1, 1000, true).slice(q.startIndex ?? 0, (q.startIndex ?? 0) + q.limit),
+      TotalRecordCount: 1000,
+    }));
+    await play(item({ Id: 'season-1', SeriesId: 'show-1', Type: 'Season', MediaType: undefined, IsFolder: true }));
+    expect(played()).toEqual([['/play/e1', 500]]);
+    expect(m.api.get).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('playing from a list on screen', () => {
+  const season = ['a', 'b', 'c'].map((Id) =>
+    item({ Id, Type: 'Episode', UserData: { PlaybackPositionTicks: 7 } as BaseItemDto['UserData'] }),
+  );
+  const album = ['x', 'y'].map((Id) => item({ Id, Type: 'Audio', MediaType: 'Audio' }));
+
+  it('starts at the one picked, with the rest around it', async () => {
+    await playList(season, 1);
+    expect(m.navigate).toHaveBeenCalledWith(
+      '/play/b',
+      expect.objectContaining({ state: expect.objectContaining({ queue: ['a', 'b', 'c'] }) }),
+    );
+    await playList(album, 1);
+    expect(m.audio.play).toHaveBeenCalledWith(album, 1);
+  });
+
+  it('starts it for the whole group while in SyncPlay', async () => {
+    m.sync = { inGroup: true, setQueue: vi.fn().mockResolvedValue(undefined) };
+    act(() => root.render(<Probe key="again" />));
+    m.api.get.mockResolvedValue({ PlaybackPositionTicks: 7 });
+    await playList(season, 1);
+    await vi.waitFor(() => expect(m.sync!.setQueue).toHaveBeenCalledWith(['a', 'b', 'c'], 1, 7));
+    await playList(album, 1);
+    expect(m.sync.setQueue).toHaveBeenLastCalledWith(['x', 'y'], 1, 0);
+    expect(m.navigate).not.toHaveBeenCalled();
+    expect(m.audio.play).not.toHaveBeenCalled();
+  });
+
+  it('starts it on the device picked with "Play on", where it was left', async () => {
+    m.castTarget = { sessionId: 's1', deviceName: 'Living room' };
+    await playList(season, 1);
+    expect(m.sendRemotePlay).toHaveBeenCalledWith(m.api, m.castTarget, ['a', 'b', 'c'], { startIndex: 1, startPositionTicks: 7 });
+    // The music player passes music on by itself.
+    await playList(album, 1);
+    expect(m.audio.play).toHaveBeenCalledWith(album, 1);
+    expect(m.navigate).not.toHaveBeenCalled();
+  });
+
+  it('starts it on a Chromecast, from the one picked on', async () => {
+    m.chromecast = { status: 'connected', deviceName: 'TV' };
+    await playList(season, 1);
+    expect(m.castPlay).toHaveBeenCalledWith({ api: m.api, serverId: 'server-1' }, season.slice(1), { startPositionTicks: 7 });
+    m.castPlay.mockRejectedValueOnce(new Error('gone'));
+    await playList(season, 1);
+    expect(m.toast.error).toHaveBeenCalled();
+  });
+
+  it('does nothing for something that is not in the list', async () => {
+    await playList(season, -1);
+    expect(m.navigate).not.toHaveBeenCalled();
   });
 });

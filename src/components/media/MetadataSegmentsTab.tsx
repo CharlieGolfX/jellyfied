@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { ticksToSeconds } from '@/lib/format';
-import { draftProblem, SEGMENT_TYPES, toDraft, toSegments, type EditableSegmentType, type SegmentDraft } from './segmentEditing';
+import { draftProblem, SEGMENT_TYPES, toDraft, toSegments, type SegmentDraft } from './segmentEditing';
 import { t } from '@/i18n';
 
 /**
@@ -140,10 +140,14 @@ export function SegmentsTab({ item }: { item: BaseItemDto }) {
                   {editable ? (
                     <select
                       value={d.type}
-                      onChange={(e) => update(i, { type: e.target.value as EditableSegmentType })}
+                      onChange={(e) => update(i, { type: e.target.value as SegmentDraft['type'] })}
                       aria-label={t('media.segments.type')}
                       className="h-9 w-full rounded-md bg-base-900 px-2 ring-1 ring-white/10"
                     >
+                      {/* Only there for one that has no kind yet: it isn't something to choose. */}
+                      {d.original && toDraft(d.original).type === 'Unknown' && (
+                        <option value="Unknown">{t('media.segments.types.Unknown')}</option>
+                      )}
                       {SEGMENT_TYPES.map((type) => (
                         <option key={type} value={type}>
                           {t(`media.segments.types.${type}`)}

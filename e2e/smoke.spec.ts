@@ -224,6 +224,26 @@ test('preferences are taken from the account and changes are sent back to it', a
   expect(saved!.CustomPrefs!.chromecastVersion).toBe('stable');
 });
 
+test('a preference changed right before the page is closed is kept, and sent the next time', async ({ page }) => {
+  let account: Record<string, string> = { 'jellyfied.seekSteps': '{"back":5,"forward":90}' };
+  await page.route('**/jellyfin/DisplayPreferences/usersettings**', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { Id: 'prefs', CustomPrefs: account } });
+    } else {
+      account = (route.request().postDataJSON() as { CustomPrefs: typeof account }).CustomPrefs;
+      await route.fulfill({ status: 204 });
+    }
+  });
+  await signIn(page);
+  await expect(page.getByText('Recently Added in Movies')).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByLabel('Skip forward')).toHaveValue('90');
+  await page.getByLabel('Skip forward').selectOption('60');
+  await page.reload();
+  await expect.poll(() => account['jellyfied.seekSteps']).toBe('{"back":5,"forward":60}');
+  await expect(page.getByLabel('Skip forward')).toHaveValue('60');
+});
+
 test('the login screen links to the licences of Jellyfied and what it ships with', async ({ page, request }) => {
   await mockJellyfin(page);
   await page.goto('/');

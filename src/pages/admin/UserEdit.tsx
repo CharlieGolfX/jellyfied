@@ -9,6 +9,7 @@ import { Avatar } from '@/components/layout/UserMenu';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, Field, Input, Switch } from '@/components/ui/Form';
 import { ConfirmDialog } from '@/components/ui/Modal';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
@@ -21,6 +22,11 @@ type Tab = 'profile' | 'access' | 'parental' | 'password';
 
 export default function UserEditPage() {
   const { userId = '' } = useParams();
+  // Another user is another form.
+  return <UserEditor key={userId} userId={userId} />;
+}
+
+function UserEditor({ userId }: { userId: string }) {
   const api = useApi();
   const session = useSession();
   const toast = useToast();
@@ -35,15 +41,12 @@ export default function UserEditPage() {
     queryFn: () => api.get<ItemsResult<BaseItemDto>>('/Library/MediaFolders', { isHidden: false }),
   });
 
-  const [name, setName] = useState('');
-  const [policy, setPolicy] = useState<UserPolicy | null>(null);
-  // The form starts over from the saved user, each time that is loaded.
-  const [loaded, setLoaded] = useState<typeof user.data>(undefined);
-  if (user.data && user.data !== loaded) {
-    setLoaded(user.data);
-    setName(user.data.Name);
-    setPolicy(user.data.Policy);
-  }
+  // Only what was changed here, on top of the saved user: that is loaded again now and then, which
+  // must not undo what is being filled in.
+  const [newName, setName] = useState<string | null>(null);
+  const [changes, setChanges] = useState<Partial<UserPolicy>>({});
+  const name = newName ?? user.data?.Name ?? '';
+  const policy: UserPolicy | null = user.data ? { ...user.data.Policy, ...changes } : null;
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
@@ -53,14 +56,19 @@ export default function UserEditPage() {
 
   const save = useMutation({
     mutationFn: async () => {
-      if (!user.data || !policy) return;
+      if (!user.data || !policy) return undefined;
       if (name.trim() && name.trim() !== user.data.Name) {
         await api.post('/Users', { ...user.data, Name: name.trim() }, { userId });
       }
       await api.post(`/Users/${userId}/Policy`, policy);
+      return { ...user.data, Name: name.trim() || user.data.Name, Policy: policy };
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       toast.success(t('admin.userEdit.userSaved'));
+      // The form goes on from what was saved, until it has been loaded again.
+      if (saved) qc.setQueryData(['admin', 'user', userId], saved);
+      setName(null);
+      setChanges({});
       invalidate();
     },
     onError: (e) => toast.error(e),
@@ -80,7 +88,7 @@ export default function UserEditPage() {
   if (!user.data || !policy) return <PageSpinner />;
 
   const isSelf = userId === session.userId;
-  const p = <K extends keyof UserPolicy>(k: K, v: UserPolicy[K]) => setPolicy((cur) => (cur ? { ...cur, [k]: v } : cur));
+  const p = <K extends keyof UserPolicy>(k: K, v: UserPolicy[K]) => setChanges((cur) => ({ ...cur, [k]: v }));
 
   const toggleFolder = (id: string, on: boolean) => {
     const set = new Set(policy.EnabledFolders ?? []);
@@ -196,28 +204,21 @@ export default function UserEditPage() {
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               <Field label={t('admin.userEdit.remoteBitrateLimitMbps')} hint={t('admin.userEdit.zeroNoLimit')}>
-                <Input
-                  type="number"
+                <NumberInput
                   min={0}
                   step={0.5}
                   value={policy.RemoteClientBitrateLimit ? policy.RemoteClientBitrateLimit / 1_000_000 : 0}
-                  onChange={(e) => p('RemoteClientBitrateLimit', Math.round(Number(e.target.value || 0) * 1_000_000))}
+                  onChange={(v) => p('RemoteClientBitrateLimit', Math.round(v * 1_000_000))}
                 />
               </Field>
               <Field label={t('admin.userEdit.maxActiveSessions')} hint={t('admin.userEdit.zeroUnlimited')}>
-                <Input
-                  type="number"
-                  min={0}
-                  value={policy.MaxActiveSessions ?? 0}
-                  onChange={(e) => p('MaxActiveSessions', Number(e.target.value || 0))}
-                />
+                <NumberInput min={0} value={policy.MaxActiveSessions ?? 0} onChange={(v) => p('MaxActiveSessions', v)} />
               </Field>
               <Field label={t('admin.userEdit.loginAttempts')} hint={t('admin.userEdit.lockoutHint')}>
-                <Input
-                  type="number"
+                <NumberInput
                   min={-1}
                   value={policy.LoginAttemptsBeforeLockout ?? -1}
-                  onChange={(e) => p('LoginAttemptsBeforeLockout', Number(e.target.value || 0))}
+                  onChange={(v) => p('LoginAttemptsBeforeLockout', v)}
                 />
               </Field>
             </div>
@@ -341,6 +342,7 @@ function PasswordForm({ user, isSelf, onDone }: { user: UserDto; isSelf: boolean
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [removing, setRemoving] = useState(false);
   const mismatch = confirm.length > 0 && next !== confirm;
 
   const change = useMutation({
@@ -358,6 +360,7 @@ function PasswordForm({ user, isSelf, onDone }: { user: UserDto; isSelf: boolean
     mutationFn: () => api.post('/Users/Password', { ResetPassword: true }, { userId: user.Id }),
     onSuccess: () => {
       toast.success(t('admin.userEdit.passwordRemoved'));
+      setRemoving(false);
       onDone();
     },
     onError: (e) => toast.error(e),
@@ -394,12 +397,22 @@ function PasswordForm({ user, isSelf, onDone }: { user: UserDto; isSelf: boolean
             {t('admin.userEdit.setPassword')}
           </Button>
           {user.HasPassword && !isSelf && (
-            <Button variant="outline" loading={reset.isPending} onClick={() => reset.mutate()}>
+            <Button variant="outline" loading={reset.isPending} onClick={() => setRemoving(true)}>
               {t('admin.userEdit.removePassword')}
             </Button>
           )}
         </div>
       </form>
+      <ConfirmDialog
+        open={removing}
+        title={t('admin.userEdit.removePassword')}
+        danger
+        confirmLabel={t('admin.userEdit.removePassword')}
+        loading={reset.isPending}
+        message={<>{tRich('admin.userEdit.removePasswordConfirm', { name: <strong className="text-fg">{user.Name}</strong> })}</>}
+        onClose={() => setRemoving(false)}
+        onConfirm={() => reset.mutate()}
+      />
     </Card>
   );
 }

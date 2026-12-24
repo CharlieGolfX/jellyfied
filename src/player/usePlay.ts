@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi, useSession } from '@/auth/AuthProvider';
+import type { Query } from '@/api/client';
 import { CARD_FIELDS } from '@/api/queries';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { useToast } from '@/components/ui/Toast';
@@ -25,6 +26,8 @@ export interface VideoPlayerState {
   /** Unique per play request; distinguishes "play again" from "expand the mini player". */
   token?: string;
   queue?: string[];
+  /** Where in the queue the item is: the queue can hold the same item more than once. */
+  queueIndex?: number;
   fromStart?: boolean;
   audioStreamIndex?: number;
   subtitleStreamIndex?: number;
@@ -71,6 +74,8 @@ function shuffle<T>(arr: T[]): T[] {
 
 /** Most items handed to a Chromecast at once. */
 const CAST_QUEUE_LIMIT = 100;
+/** Most items looked up at once for a queue. */
+const QUEUE_LIMIT = 500;
 
 /**
  * Returns a function that plays any item. Normally that happens in this browser; while another
@@ -139,14 +144,15 @@ function useQueueLookup() {
   const { userId } = useSession();
 
   const fetchChildren = useCallback(
-    async (item: BaseItemDto, shuffleItems: boolean): Promise<BaseItemDto[]> => {
+    async (item: BaseItemDto, shuffleItems: boolean, page: Query = {}): Promise<BaseItemDto[]> => {
       const base = {
         userId,
         fields: [...CARD_FIELDS, 'MediaSources'],
         enableUserData: true,
         imageTypeLimit: 1,
         enableImageTypes: ['Primary', 'Backdrop', 'Thumb'],
-        limit: 500,
+        limit: QUEUE_LIMIT,
+        ...page,
       };
       let result: ItemsResult;
       switch (item.Type) {
@@ -217,18 +223,34 @@ function useQueueLookup() {
           enableResumable: true,
           disableFirstEpisode: false,
         });
-        return { items: await fetchChildren(item, false), startId: nextUp.Items[0]?.Id };
+        const startId = nextUp.Items[0]?.Id;
+        let items = await fetchChildren(item, false);
+        // A long show's next episode can be beyond what one request returns: then the queue begins there.
+        if (startId && items.length && !items.some((i) => i.Id === startId)) {
+          const rest = await fetchChildren(item, false, { startItemId: startId });
+          if (rest.length) items = rest;
+        }
+        return { items, startId };
       }
       const items = await fetchChildren(item, false);
-      const firstUnplayed = item.Type === 'Season' ? items.find((i) => i.MediaType === 'Video' && !i.UserData?.Played) : undefined;
-      return { items, startId: firstUnplayed?.Id };
+      if (item.Type !== 'Season') return { items };
+      const unplayed = (list: BaseItemDto[]) => list.find((i) => i.MediaType === 'Video' && !i.UserData?.Played)?.Id;
+      let part = items;
+      for (let from = QUEUE_LIMIT; part.length; from += QUEUE_LIMIT) {
+        const startId = unplayed(part);
+        if (startId) return { items: part, startId };
+        // Everything so far is watched; there is only more to look at when this part was a full one.
+        if (part.length < QUEUE_LIMIT) break;
+        part = await fetchChildren(item, false, { startIndex: from });
+      }
+      return { items };
     },
     [api, userId, fetchChildren],
   );
 }
 
-/** Plays any item in this browser: videos open the player, audio goes to the music queue. */
-export function useLocalPlay() {
+/** Starts a queue of videos or of music in this browser, or for everyone while in a SyncPlay group. */
+function useQueuePlayers() {
   const api = useApi();
   const { userId } = useSession();
   const navigate = useNavigate();
@@ -236,7 +258,6 @@ export function useLocalPlay() {
   const videoSession = useVideoSession();
   const toast = useToast();
   const sync = useSyncPlayManager();
-  const lookUp = useQueueLookup();
 
   const playVideoQueue = useCallback(
     (ids: string[], startIndex: number, opts: PlayOptions = {}) => {
@@ -266,6 +287,7 @@ export function useLocalPlay() {
       const state: VideoPlayerState = {
         token: generateId(),
         queue: ids.length > 1 ? ids : undefined,
+        queueIndex: ids.length > 1 ? startIndex : undefined,
         fromStart: opts.fromStart,
         audioStreamIndex: opts.audioStreamIndex,
         subtitleStreamIndex: opts.subtitleStreamIndex,
@@ -294,6 +316,56 @@ export function useLocalPlay() {
     },
     [audio, sync, toast],
   );
+
+  return useMemo(() => ({ playVideoQueue, playAudioQueue }), [playVideoQueue, playAudioQueue]);
+}
+
+/**
+ * Plays a list that is on screen (a season's episodes, an album's tracks), starting at one of its
+ * items: where `usePlay` would play it, which can be another device or a SyncPlay group.
+ */
+export function usePlayList() {
+  const api = useApi();
+  const { serverId } = useSession();
+  const audio = useAudioActions();
+  const toast = useToast();
+  const { playVideoQueue, playAudioQueue } = useQueuePlayers();
+  return useCallback(
+    async (items: BaseItemDto[], startIndex: number) => {
+      const first = items[startIndex];
+      if (!first) return;
+      const target = getCastTarget();
+      const chromecast = getChromecast();
+      const casting = chromecast.status === 'connected';
+      if (first.MediaType === 'Audio') {
+        // The music player sends its queue to the other device itself.
+        if (casting || target) audio.play(items, startIndex);
+        else playAudioQueue(items, startIndex);
+        return;
+      }
+      const ids = items.map((i) => i.Id);
+      if (!casting && !target) {
+        playVideoQueue(ids, startIndex);
+        return;
+      }
+      try {
+        const startPositionTicks = first.UserData?.PlaybackPositionTicks ?? 0;
+        if (casting) await castPlay({ api, serverId }, items.slice(startIndex, startIndex + CAST_QUEUE_LIMIT), { startPositionTicks });
+        else if (target) await sendRemotePlay(api, target, ids, { startIndex, startPositionTicks });
+        toast.info(t('player.play.playingOn', { deviceName: casting ? chromecast.deviceName : (target?.deviceName ?? '') }));
+      } catch (err) {
+        toast.error(err);
+      }
+    },
+    [api, serverId, audio, toast, playVideoQueue, playAudioQueue],
+  );
+}
+
+/** Plays any item in this browser: videos open the player, audio goes to the music queue. */
+export function useLocalPlay() {
+  const toast = useToast();
+  const lookUp = useQueueLookup();
+  const { playVideoQueue, playAudioQueue } = useQueuePlayers();
 
   return useCallback(
     async (item: BaseItemDto, opts: PlayOptions = {}) => {

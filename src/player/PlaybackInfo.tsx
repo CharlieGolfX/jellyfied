@@ -37,7 +37,7 @@ function readStats(video: HTMLVideoElement): LiveStats {
 
 function channels(s: MediaStream): string {
   if (s.ChannelLayout) return s.ChannelLayout;
-  return s.Channels ? `${s.Channels} ch` : '';
+  return s.Channels ? t('player.playbackInfo.channels', { count: s.Channels }) : '';
 }
 
 const METHOD_LABEL: Record<PlayMethod, string> = {
@@ -99,18 +99,28 @@ export function PlaybackInfo({
   if (transcodeReasons.length) rows.push([t('player.playbackInfo.transcodeReason'), transcodeReasons.join(', ')]);
   if (transcode) {
     const parts = [
-      transcode.IsVideoDirect ? 'video copied' : transcode.VideoCodec ? `video → ${transcode.VideoCodec.toUpperCase()}` : '',
-      transcode.IsAudioDirect ? 'audio copied' : transcode.AudioCodec ? `audio → ${transcode.AudioCodec.toUpperCase()}` : '',
-      transcode.Container ? `in ${transcode.Container.toUpperCase()}` : '',
+      transcode.IsVideoDirect
+        ? t('player.playbackInfo.videoCopied')
+        : transcode.VideoCodec
+          ? t('player.playbackInfo.videoTo', { codec: transcode.VideoCodec.toUpperCase() })
+          : '',
+      transcode.IsAudioDirect
+        ? t('player.playbackInfo.audioCopied')
+        : transcode.AudioCodec
+          ? t('player.playbackInfo.audioTo', { codec: transcode.AudioCodec.toUpperCase() })
+          : '',
+      transcode.Container ? t('player.playbackInfo.inContainer', { container: transcode.Container.toUpperCase() }) : '',
     ].filter(Boolean);
-    if (parts.length) rows.push(['Transcoding', parts.join(', ')]);
+    if (parts.length) rows.push([t('common.transcoding'), parts.join(', ')]);
     const speed = [
       transcode.Bitrate ? formatBitrate(transcode.Bitrate) : '',
       transcode.Framerate ? `${Math.round(transcode.Framerate)} fps` : '',
-      transcode.CompletionPercentage != null ? `${Math.round(transcode.CompletionPercentage)}% done` : '',
+      transcode.CompletionPercentage != null
+        ? t('player.playbackInfo.percentDone', { percent: Math.round(transcode.CompletionPercentage) })
+        : '',
       transcode.HardwareAccelerationType && transcode.HardwareAccelerationType !== 'none'
-        ? `hardware (${transcode.HardwareAccelerationType})`
-        : 'software',
+        ? t('player.playbackInfo.hardware', { type: transcode.HardwareAccelerationType })
+        : t('player.playbackInfo.software'),
     ].filter(Boolean);
     rows.push([t('player.playbackInfo.transcodeOutput'), speed.join(' · ')]);
   }
@@ -148,26 +158,34 @@ export function PlaybackInfo({
   }
   if (subtitle) {
     rows.push([
-      'Subtitles',
+      t('common.subtitles'),
       [
         subtitle.Codec?.toUpperCase(),
         subtitle.Language ?? '',
-        subtitle.DeliveryMethod === 'Encode' ? 'burned in' : subtitle.IsExternal ? 'external file' : 'embedded',
+        subtitle.DeliveryMethod === 'Encode'
+          ? t('player.playbackInfo.burnedIn')
+          : subtitle.IsExternal
+            ? t('player.playbackInfo.externalFile')
+            : t('player.playbackInfo.embedded'),
       ]
         .filter(Boolean)
         .join(' · '),
     ]);
   }
   rows.push([
-    'Container',
+    t('player.playbackInfo.container'),
     [source.Container?.toUpperCase(), source.Bitrate ? formatBitrate(source.Bitrate) : '', source.Size ? formatBytes(source.Size) : '']
       .filter(Boolean)
       .join(' · '),
   ]);
   if (stats) {
-    rows.push(['Buffer', `${stats.buffer.toFixed(1)} s`]);
-    if (stats.total > 0) rows.push([t('player.playbackInfo.droppedFrames'), `${stats.dropped} of ${stats.total}`]);
-    if (stats.rate !== 1) rows.push(['Speed', `${stats.rate}×`]);
+    rows.push([t('player.playbackInfo.buffer'), `${stats.buffer.toFixed(1)} s`]);
+    if (stats.total > 0)
+      rows.push([
+        t('player.playbackInfo.droppedFrames'),
+        t('player.playbackInfo.droppedOf', { dropped: stats.dropped, total: stats.total }),
+      ]);
+    if (stats.rate !== 1) rows.push([t('player.playbackInfo.speed'), `${stats.rate}×`]);
   }
 
   return (

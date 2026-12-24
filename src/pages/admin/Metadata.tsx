@@ -4,6 +4,7 @@ import type { ServerConfiguration, UserDto } from '@/api/types';
 import { useApi } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Select, Switch } from '@/components/ui/Form';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
@@ -23,7 +24,6 @@ const PRIORITIES: [NonNullable<TrickplayOptions['ProcessPriority']>, string][] =
 ];
 const DATE_FORMATS = ['yyyy-MM-dd', 'dd.MM.yyyy', 'dd/MM/yyyy', 'MM/dd/yyyy'];
 
-const num = (v: string, fallback: number) => (v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
 /** "320, 480" as numbers; anything that is not a width is dropped. */
 export function parseWidths(text: string): number[] {
   return text
@@ -154,11 +154,10 @@ export default function MetadataPage() {
         <Card title={t('admin.metadata.chapters')}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('admin.metadata.dummyChapterLength')} hint={t('admin.metadata.zeroNoChapters')}>
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 value={Number(serverDraft.DummyChapterDuration ?? 0)}
-                onChange={(e) => setServer({ DummyChapterDuration: num(e.target.value, 0) })}
+                onChange={(v) => setServer({ DummyChapterDuration: v })}
               />
             </Field>
             <Field label={t('admin.metadata.chapterImageResolution')}>
@@ -221,58 +220,25 @@ export default function MetadataPage() {
               </Select>
             </Field>
             <Field label={t('admin.metadata.imageEveryMilliseconds')}>
-              <Input
-                type="number"
-                min={1000}
-                step={1000}
-                value={trickplay.Interval ?? 10000}
-                onChange={(e) => setTrickplay({ Interval: num(e.target.value, 10000) })}
-              />
+              <NumberInput min={1000} step={1000} value={trickplay.Interval ?? 10000} onChange={(v) => setTrickplay({ Interval: v })} />
             </Field>
             <Field label={t('admin.metadata.widthsPixels')} hint={t('admin.metadata.oneSetOfImagesPer')}>
               <Input value={widths ?? ''} onChange={(e) => setWidths(e.target.value)} />
             </Field>
             <Field label={t('admin.metadata.imagesPerRow')}>
-              <Input
-                type="number"
-                min={1}
-                value={trickplay.TileWidth ?? 10}
-                onChange={(e) => setTrickplay({ TileWidth: num(e.target.value, 10) })}
-              />
+              <NumberInput min={1} value={trickplay.TileWidth ?? 10} onChange={(v) => setTrickplay({ TileWidth: v })} />
             </Field>
             <Field label={t('admin.metadata.rowsPerTile')}>
-              <Input
-                type="number"
-                min={1}
-                value={trickplay.TileHeight ?? 10}
-                onChange={(e) => setTrickplay({ TileHeight: num(e.target.value, 10) })}
-              />
+              <NumberInput min={1} value={trickplay.TileHeight ?? 10} onChange={(v) => setTrickplay({ TileHeight: v })} />
             </Field>
             <Field label={t('admin.metadata.jpegQuality')} hint={t('admin.metadata.rangePercent')}>
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                value={trickplay.JpegQuality ?? 90}
-                onChange={(e) => setTrickplay({ JpegQuality: num(e.target.value, 90) })}
-              />
+              <NumberInput min={0} max={100} value={trickplay.JpegQuality ?? 90} onChange={(v) => setTrickplay({ JpegQuality: v })} />
             </Field>
             <Field label={t('admin.metadata.qualityScale')} hint={t('admin.metadata.rangeQscale')}>
-              <Input
-                type="number"
-                min={2}
-                max={31}
-                value={trickplay.Qscale ?? 4}
-                onChange={(e) => setTrickplay({ Qscale: num(e.target.value, 4) })}
-              />
+              <NumberInput min={2} max={31} value={trickplay.Qscale ?? 4} onChange={(v) => setTrickplay({ Qscale: v })} />
             </Field>
             <Field label={t('admin.metadata.threads')} hint={t('admin.metadata.zeroFfmpegDecides')}>
-              <Input
-                type="number"
-                min={0}
-                value={trickplay.ProcessThreads ?? 0}
-                onChange={(e) => setTrickplay({ ProcessThreads: num(e.target.value, 0) })}
-              />
+              <NumberInput min={0} value={trickplay.ProcessThreads ?? 0} onChange={(v) => setTrickplay({ ProcessThreads: v })} />
             </Field>
           </div>
         </Card>

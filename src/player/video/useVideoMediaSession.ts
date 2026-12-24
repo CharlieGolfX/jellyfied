@@ -45,7 +45,8 @@ export function useVideoMediaSession({
     mediaMetaRef.current = meta;
     ms.metadata = meta;
     const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
-      ['play', () => togglePlay()],
+      // Not a toggle: the system's idea of the state can be the wrong way round.
+      ['play', () => videoRef.current?.paused && togglePlay()],
       ['pause', () => videoRef.current?.pause()],
       ['seekbackward', (d) => skip(-(d.seekOffset ?? steps.back))],
       ['seekforward', (d) => skip(d.seekOffset ?? steps.forward)],

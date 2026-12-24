@@ -224,6 +224,9 @@ export async function checkPin(account: Pick<StoredSession, 'serverUrl' | 'userI
   const result = await open(saved, pin);
   // Read again: working out the key takes a moment, and another tab may have written meanwhile.
   const pins = load();
+  const fresh = pins[id];
+  // Several tries at the same time count one by one, and the rest of them stop where the limit is reached.
+  if (fresh?.lockedUntil && fresh.lockedUntil > now) return { ok: false, lockedFor: fresh.lockedUntil - now };
   if (result.ok) {
     const kept: StoredPin = { kdf: saved.kdf, rounds: saved.rounds, salt: saved.salt, hash: saved.hash, token: saved.token };
     // A PIN from before the browser's cryptography was used, entered where it exists: lock the token away again with it.
@@ -231,8 +234,10 @@ export async function checkPin(account: Pick<StoredSession, 'serverUrl' | 'userI
     store({ ...pins, [id]: upgraded });
     return { ok: true, accessToken: result.accessToken };
   }
-  const tries = (saved.lockedUntil ? 0 : (saved.tries ?? 0)) + 1;
+  // Taken off or changed meanwhile: there is nothing to count this try against.
+  if (fresh?.hash !== saved.hash) return { ok: false };
+  const tries = (fresh.lockedUntil ? 0 : (fresh.tries ?? 0)) + 1;
   const locked = tries >= MAX_TRIES;
-  store({ ...pins, [id]: { ...saved, tries: locked ? 0 : tries, lockedUntil: locked ? now + LOCK_MS : undefined } });
+  store({ ...pins, [id]: { ...fresh, tries: locked ? 0 : tries, lockedUntil: locked ? now + LOCK_MS : undefined } });
   return locked ? { ok: false, lockedFor: LOCK_MS } : { ok: false, triesLeft: MAX_TRIES - tries };
 }

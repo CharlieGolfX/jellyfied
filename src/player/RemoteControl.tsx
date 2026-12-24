@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { generateId } from '@/api/device';
+import { itemsByIds } from '@/api/ids';
 import { CARD_FIELDS } from '@/api/queries';
-import type { BaseItemDto, ItemsResult } from '@/api/types';
+import type { BaseItemDto } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
 import { useToast } from '@/components/ui/Toast';
 import { ticksToSeconds } from '@/lib/format';
@@ -95,25 +96,22 @@ export function RemoteControlReceiver() {
       if (!ids.length) return;
       void (async () => {
         try {
-          const result = await c.api.get<ItemsResult>('/Items', {
+          const items = await itemsByIds(c.api, ids, {
             userId: c.userId,
-            ids,
             fields: [...CARD_FIELDS, 'MediaSources'],
             enableUserData: true,
           });
-          // The server does not keep the order of the ids.
-          const byId = new Map(result.Items.map((i) => [i.Id, i]));
-          const items = ids.map((id) => byId.get(id)).filter((i): i is BaseItemDto => Boolean(i));
           if (!items.length) return;
           const startIndex = Math.min(Math.max(0, data.StartIndex ?? 0), items.length - 1);
           const first = items[startIndex];
           const command = data.PlayCommand ?? 'PlayNow';
 
           if (first.MediaType === 'Audio' && !first.IsFolder) {
-            const tracks = items.filter((i) => i.MediaType === 'Audio' && !i.IsFolder);
+            const isTrack = (i: BaseItemDto) => i.MediaType === 'Audio' && !i.IsFolder;
+            const tracks = items.filter(isTrack);
             if (command === 'PlayNext') c.audio.playNext(tracks);
             else if (command === 'PlayLast') c.audio.enqueue(tracks);
-            else c.audio.play(tracks, Math.max(0, tracks.indexOf(first)));
+            else c.audio.play(tracks, items.slice(0, startIndex).filter(isTrack).length);
             return;
           }
           if (first.IsFolder || first.MediaType !== 'Video') {
@@ -121,10 +119,12 @@ export function RemoteControlReceiver() {
             await c.localPlay(first, { shuffle: command === 'PlayShuffle', fromStart: data.StartPositionTicks === 0 });
             return;
           }
-          const videos = items.filter((i) => i.MediaType === 'Video' && !i.IsFolder).map((i) => i.Id);
+          const isVideo = (i: BaseItemDto) => i.MediaType === 'Video' && !i.IsFolder;
+          const videos = items.filter(isVideo).map((i) => i.Id);
           const state: VideoPlayerState = {
             token: generateId(),
             queue: videos.length > 1 ? videos : undefined,
+            queueIndex: items.slice(0, startIndex).filter(isVideo).length,
             startPositionTicks: data.StartPositionTicks ?? undefined,
             audioStreamIndex: data.AudioStreamIndex ?? undefined,
             subtitleStreamIndex: data.SubtitleStreamIndex ?? undefined,

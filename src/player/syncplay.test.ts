@@ -120,6 +120,68 @@ describe('SyncPlayManager: groups', () => {
     await vi.waitFor(() => expect(post).toHaveBeenCalledWith('/SyncPlay/Join', { GroupId: 'g1' }));
   });
 
+  it('joins again when a lost connection is back, without starting over what plays here', async () => {
+    server.update('GroupJoined', group);
+    server.update('PlayQueue', queue());
+    const video = Object.assign(new EventTarget(), {
+      paused: false,
+      currentTime: 40,
+      readyState: 4,
+      seeking: false,
+      playbackRate: 1,
+      play: vi.fn(),
+      pause: vi.fn(),
+    });
+    const detach = manager.attach(video as unknown as HTMLMediaElement, 'p1');
+    video.dispatchEvent(new Event('canplay'));
+    post.mockClear();
+    opened = [];
+    server.connect();
+    expect(post).toHaveBeenCalledExactlyOnceWith('/SyncPlay/Join', { GroupId: 'g1' });
+    server.update('GroupJoined', group);
+    expect(manager.getSnapshot()).toMatchObject({ following: true, playlistItemId: 'p1' });
+    // The group is held until this member says it is ready, which no event of the video would trigger.
+    server.update('PlayQueue', queue());
+    expect(video.pause).toHaveBeenCalled();
+    expect(post).toHaveBeenLastCalledWith('/SyncPlay/Ready', expect.objectContaining({ PlaylistItemId: 'p1', PositionTicks: 400_000_000 }));
+    expect(opened).toEqual([]);
+    detach();
+  });
+
+  it('catches up with a group that moved on while the connection was lost', () => {
+    server.update('GroupJoined', group);
+    server.update('PlayQueue', queue());
+    opened = [];
+    server.connect();
+    server.update('GroupJoined', group);
+    server.update('PlayQueue', queue({ PlayingItemIndex: 1 }));
+    expect(opened.map((r) => r.itemId)).toEqual(['item-2']);
+  });
+
+  it('does not open the player again after a lost connection for someone who had stopped', async () => {
+    server.update('GroupJoined', group);
+    server.update('PlayQueue', queue());
+    const detach = manager.attach(document.createElement('video'), 'p1');
+    detach();
+    vi.advanceTimersByTime(1000);
+    expect(manager.getSnapshot().following).toBe(false);
+    post.mockClear();
+    opened = [];
+    server.connect();
+    server.update('GroupJoined', group);
+    server.update('PlayQueue', queue());
+    await vi.waitFor(() => expect(post).toHaveBeenLastCalledWith('/SyncPlay/SetIgnoreWait', { IgnoreWait: true }));
+    expect(opened).toEqual([]);
+  });
+
+  it('is out of the group, and says so, when it cannot join again', async () => {
+    server.update('GroupJoined', group);
+    post.mockRejectedValueOnce(new Error('no'));
+    server.connect();
+    await vi.waitFor(() => expect(manager.inGroup).toBe(false));
+    expect(notices).toEqual([{ type: 'error', message: 'no' }]);
+  });
+
   it('waits for the live connection before joining, and remembers the group from the start', async () => {
     manager.dispose();
     server = fakeSocket(false);
@@ -317,6 +379,15 @@ describe('SyncPlayManager: tabs of one browser', () => {
     await settle();
     expect(tabs[0].opened.map((r) => r.itemId)).toEqual(['item-1']);
     expect(tabs[1].opened).toEqual([]);
+  });
+
+  it('join again after a lost connection only from the tab that plays along', async () => {
+    await tabs[0].manager.createGroup('Movie night');
+    tabs[1].server.update('GroupJoined', group);
+    await settle();
+    post.mockClear();
+    tabs.forEach((t) => t.server.connect());
+    expect(post.mock.calls.filter(([path]) => path === '/SyncPlay/Join')).toHaveLength(1);
   });
 
   it('lets a tab opened later know about the group', async () => {

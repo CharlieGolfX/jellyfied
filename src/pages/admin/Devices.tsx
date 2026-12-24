@@ -32,14 +32,24 @@ export default function DevicesPage() {
             ? target.devices.filter((d) => d.Id !== api.deviceId)
             : [target];
       // Removing a device also ends the sessions on it.
-      for (const d of list) await api.delete('/Devices', { id: d.Id });
+      // One that fails doesn't keep the others signed in.
+      const failures: unknown[] = [];
+      for (const d of list) {
+        try {
+          await api.delete('/Devices', { id: d.Id });
+        } catch (e) {
+          failures.push(e);
+        }
+      }
+      if (failures.length === 1 && list.length === 1) throw failures[0];
+      if (failures.length) throw new Error(t('admin.devices.notSignedOut', { count: failures.length, total: list.length }));
     },
-    onSuccess: () => {
-      toast.success(t('admin.devices.signedOut'));
+    onSuccess: () => toast.success(t('admin.devices.signedOut')),
+    onError: (e) => toast.error(e),
+    onSettled: () => {
       setDeleting(null);
       void qc.invalidateQueries({ queryKey: ['admin', 'devices'] });
     },
-    onError: (e) => toast.error(e),
   });
 
   const items = [...(devices.data?.Items ?? [])].sort(

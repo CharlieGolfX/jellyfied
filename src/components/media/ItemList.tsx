@@ -8,7 +8,7 @@ import { useApi } from '@/auth/AuthProvider';
 import { Menu } from '@/components/ui/Menu';
 import { Spinner } from '@/components/ui/Spinner';
 import { Img } from '@/components/ui/States';
-import { formatDate, formatRuntime } from '@/lib/format';
+import { formatDate, formatRuntime, plural } from '@/lib/format';
 import { defaultTitles, fallbackIcon, itemLink } from './PosterCard';
 import { useIsSelected, useSelection, useSelectionCount } from './selection';
 import { useItemActions } from './useItemActions';
@@ -79,7 +79,7 @@ const ItemRow = memo(function ItemRow({ item, collectionId }: { item: BaseItemDt
       </div>
       <span className="hidden w-12 shrink-0 text-right text-muted tabular-nums sm:block">{year}</span>
       <span className="hidden w-20 shrink-0 text-right text-muted tabular-nums md:block">
-        {item.IsFolder ? (item.ChildCount ? `${item.ChildCount} items` : '') : formatRuntime(item.RunTimeTicks)}
+        {item.IsFolder ? (item.ChildCount ? plural(item.ChildCount, 'item') : '') : formatRuntime(item.RunTimeTicks)}
       </span>
       <span className="hidden w-14 shrink-0 items-center justify-end gap-1 text-muted tabular-nums lg:flex">
         {item.CommunityRating ? (

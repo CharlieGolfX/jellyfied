@@ -57,7 +57,7 @@ function QueueRow({ item, index, active }: { item: BaseItemDto; index: number; a
       {!active && (
         <button
           onClick={() => player.removeAt(index)}
-          className="rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:text-fg"
+          className="rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 pointer-coarse:opacity-100"
           aria-label={t('player.audioBar.removeFromQueue')}
         >
           <X size={14} />

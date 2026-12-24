@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CultureDto, UserConfiguration } from '@/api/types';
+import type { CultureDto, UserConfiguration, UserDto } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
 import { t } from '@/i18n';
 import { Button } from '@/components/ui/Button';
@@ -27,12 +27,23 @@ export function PlaybackCard({ saved }: { saved: UserConfiguration }) {
     queryFn: () => api.get<CultureDto[]>('/Localization/Cultures'),
     staleTime: Infinity,
   });
-  // The form starts from the saved preferences.
-  const [config, setConfig] = useState(saved);
+  /** What was changed here and isn't saved yet, on top of the saved preferences. */
+  const [changes, setChanges] = useState<Partial<UserConfiguration>>({});
+  const config = { ...saved, ...changes };
 
   const saveConfig = useMutation({
-    mutationFn: (c: UserConfiguration) => api.post('/Users/Configuration', c, { userId }),
-    onSuccess: () => {
+    mutationFn: async (sent: Partial<UserConfiguration>) => {
+      // The server only takes the whole configuration, which also holds the order of the libraries
+      // and more: start from what it is now, not from what it was when this page was opened.
+      const me = await api.get<UserDto>('/Users/Me');
+      const Configuration = { ...me.Configuration, ...sent };
+      await api.post('/Users/Configuration', Configuration, { userId });
+      return { ...me, Configuration };
+    },
+    onSuccess: (me, sent) => {
+      qc.setQueryData<UserDto>(['me', userId], me);
+      // Whatever was changed again in the meantime is still to be saved.
+      setChanges((now) => Object.fromEntries(Object.entries(now).filter(([key, v]) => sent[key as keyof UserConfiguration] !== v)));
       toast.success(t('settings.preferencesSaved'));
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
@@ -42,14 +53,14 @@ export function PlaybackCard({ saved }: { saved: UserConfiguration }) {
   const languages = (cultures.data ?? [])
     .filter((c) => c.ThreeLetterISOLanguageName)
     .sort((a, b) => a.DisplayName.localeCompare(b.DisplayName));
-  const set = <K extends keyof UserConfiguration>(key: K, value: UserConfiguration[K]) => setConfig((c) => ({ ...c, [key]: value }));
+  const set = <K extends keyof UserConfiguration>(key: K, value: UserConfiguration[K]) => setChanges((c) => ({ ...c, [key]: value }));
 
   return (
     <Card
       title={t('settings.playback')}
       description={t('settings.storedOnAccount')}
       actions={
-        <Button variant="primary" size="sm" loading={saveConfig.isPending} onClick={() => saveConfig.mutate(config)}>
+        <Button variant="primary" size="sm" loading={saveConfig.isPending} onClick={() => saveConfig.mutate(changes)}>
           {t('common.save')}
         </Button>
       }

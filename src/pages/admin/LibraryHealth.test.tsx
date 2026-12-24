@@ -63,4 +63,22 @@ describe('library health', () => {
     expect(unreadable.textContent).toContain('Queued');
     page.unmount();
   });
+
+  it('stops checking when the page is left', async () => {
+    let answer = () => {};
+    const page = await renderPage(<LibraryHealthPage />, { path: '/admin/health', server });
+    const ask = vi.mocked(fetch).getMockImplementation()!;
+    let signal: AbortSignal | null | undefined;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      signal = init?.signal;
+      await new Promise<void>((done) => (answer = done));
+      return ask(input, init);
+    });
+    act(() => button(page.container, 'Check').click());
+    await page.settle();
+    expect(signal?.aborted).toBe(false);
+    page.unmount();
+    expect(signal?.aborted).toBe(true);
+    answer();
+  });
 });

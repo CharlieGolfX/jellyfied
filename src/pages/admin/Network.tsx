@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { NetworkConfiguration } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Switch, TextArea } from '@/components/ui/Form';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { Card } from '@/components/ui/Card';
@@ -30,10 +31,7 @@ export default function NetworkPage() {
   if (!draft) return <PageSpinner />;
 
   const set = <K extends keyof NetworkConfiguration>(k: K, v: NetworkConfiguration[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
-  const port = (v: string, fallback: number) => {
-    const n = Number(v);
-    return Number.isInteger(n) && n > 0 && n < 65536 ? n : fallback;
-  };
+  const port = (n: number, fallback: number) => (Number.isInteger(n) && n > 0 && n < 65536 ? n : fallback);
 
   const submit = () =>
     save.mutate({
@@ -61,32 +59,16 @@ export default function NetworkPage() {
           </Field>
           <div />
           <Field label={t('admin.network.localHttpPort')}>
-            <Input
-              type="number"
-              value={draft.InternalHttpPort}
-              onChange={(e) => set('InternalHttpPort', port(e.target.value, draft.InternalHttpPort))}
-            />
+            <NumberInput value={draft.InternalHttpPort} onChange={(v) => set('InternalHttpPort', port(v, draft.InternalHttpPort))} />
           </Field>
           <Field label={t('admin.network.localHttpsPort')}>
-            <Input
-              type="number"
-              value={draft.InternalHttpsPort}
-              onChange={(e) => set('InternalHttpsPort', port(e.target.value, draft.InternalHttpsPort))}
-            />
+            <NumberInput value={draft.InternalHttpsPort} onChange={(v) => set('InternalHttpsPort', port(v, draft.InternalHttpsPort))} />
           </Field>
           <Field label={t('admin.network.publicHttpPort')}>
-            <Input
-              type="number"
-              value={draft.PublicHttpPort}
-              onChange={(e) => set('PublicHttpPort', port(e.target.value, draft.PublicHttpPort))}
-            />
+            <NumberInput value={draft.PublicHttpPort} onChange={(v) => set('PublicHttpPort', port(v, draft.PublicHttpPort))} />
           </Field>
           <Field label={t('admin.network.publicHttpsPort')}>
-            <Input
-              type="number"
-              value={draft.PublicHttpsPort}
-              onChange={(e) => set('PublicHttpsPort', port(e.target.value, draft.PublicHttpsPort))}
-            />
+            <NumberInput value={draft.PublicHttpsPort} onChange={(v) => set('PublicHttpsPort', port(v, draft.PublicHttpsPort))} />
           </Field>
         </div>
         <div className="mt-3 divide-y divide-white/5">

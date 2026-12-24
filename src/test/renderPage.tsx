@@ -115,11 +115,27 @@ export async function renderPage(
     for (let i = 0; i < 5; i++) await act(async () => new Promise((r) => setTimeout(r, 10)));
   };
   await settle();
+  /**
+   * Waits until `check` passes. For what takes longer than `settle` allows for on a busy machine,
+   * such as a part of the app that is only loaded once it is needed.
+   */
+  const until = (check: () => void) =>
+    vi.waitFor(
+      async () => {
+        await settle();
+        check();
+      },
+      // Less than a test may take, so that it is the check that is reported.
+      { timeout: 4000, interval: 10 },
+    );
   return {
     container,
+    /** The queries behind the page, to have it ask for something again. */
+    client,
     requests,
     crashes,
     settle,
+    until,
     text: () => container.textContent ?? '',
     unmount: () => {
       act(() => root.unmount());

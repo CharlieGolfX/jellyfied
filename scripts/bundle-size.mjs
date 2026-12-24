@@ -17,7 +17,9 @@ const BUDGET = {
   // their menu entries, settings and stores to the home page, cards and music player (3.5 kB).
   // 235 until IPTV: its strings, its settings (for the sidebar) and channels in the search box, and
   // code its pages share with the home page moving to chunks of its own (5.6 kB).
-  firstLoad: 242,
+  // 242 until the fixes after the review of December 2026: more of the interface's text translated,
+  // focus kept in dialogs and menus, and music that copes with songs that fail or come twice (0.8 kB).
+  firstLoad: 245,
   // hls.js is the largest chunk by far and only loads when a stream needs it.
   chunk: 200,
   // The subtitle renderer's WebAssembly, fetched only for ASS/SSA subtitles.

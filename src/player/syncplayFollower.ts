@@ -98,6 +98,21 @@ export class SyncPlayFollower {
     this.buffering = false;
   }
 
+  /**
+   * Back in the group after a lost connection. The group is waiting for this player: hold it, and
+   * report where it is. The server answers with where to be, and starts everyone together.
+   */
+  joinedAgain() {
+    if (this.phase === 'loading') return; // Reports once it has buffered.
+    window.clearTimeout(this.playTimer);
+    this.resetRate();
+    this.desired = 'paused';
+    this.lastUnpause = null;
+    this.buffering = false;
+    this.video.pause();
+    this.whenBuffered(() => this.sendReady());
+  }
+
   /** Stops following, and leaves the video at its normal speed. */
   dispose() {
     this.disposed = true;

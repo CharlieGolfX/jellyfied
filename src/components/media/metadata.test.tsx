@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BaseItemDto } from '@/api/types';
-import { button, buttons, click, fill, submit } from '@/test/dom';
+import { button, buttons, click, field, fill, submit } from '@/test/dom';
 import { renderPage, type FakeServer } from '@/test/renderPage';
 import { DetailsTab, toNumber } from './MetadataDetailsTab';
+import { IdentifyTab } from './MetadataIdentifyTab';
+import { ImagesTab } from './MetadataImagesTab';
 import { SegmentsTab } from './MetadataSegmentsTab';
+import { t } from '@/i18n';
 
 const me = { Id: 'user-1', Name: 'demo', Policy: { IsAdministrator: true }, Configuration: {} };
 afterEach(() => {
@@ -85,7 +88,7 @@ describe('editing the details of an item', () => {
   it('sends what was changed, tidied up', async () => {
     const { page, save } = await open();
     await fill(labelled('Title'), ' New ');
-    await fill(labelled('Genres'), 'Horror, , Sci-Fi ,');
+    await fill(labelled('Genres'), 'Horror\n \n Sci-Fi \n');
     await fill(labelled('Year'), '');
     await fill(labelled('Community rating'), '8,1');
     await fill(labelled('Tagline'), '');
@@ -228,5 +231,117 @@ describe('editing the skippable segments', () => {
     await page.settle();
     expect(sent).toEqual([]);
     page.unmount();
+  });
+});
+
+describe('identifying an item', () => {
+  const film = { Id: 'film', Name: 'Film', Type: 'Movie', ProductionYear: 2020 } as BaseItemDto;
+  const match = { Name: 'The Real Film', ProductionYear: 2021, SearchProviderName: 'TMDb', ProviderIds: { Tmdb: '5' } };
+  const open = async (results: unknown[]) => {
+    const onApplied = vi.fn();
+    const page = await renderPage(<IdentifyTab item={film} onApplied={onApplied} />, {
+      server: (path) => (path === '/Users/Me' ? me : path === '/Items/RemoteSearch/Movie' ? results : null),
+    });
+    return { page, onApplied, searches: () => page.requests.filter((r) => r.path === '/Items/RemoteSearch/Movie').map((r) => r.body) };
+  };
+
+  it('searches for what it is called right away, and again for what is typed', async () => {
+    const { page, searches } = await open([]);
+    expect(page.text()).toContain(t('media.metadataIdentifyTab.noMatches'));
+    await fill(field(t('common.title')), ' Other ');
+    await fill(field(t('common.year')), '');
+    await submit(document.querySelector('form')!);
+    await page.settle();
+    expect(searches()).toMatchObject([{ SearchInfo: { Name: 'Film', Year: 2020 } }, { SearchInfo: { Name: 'Other' }, ItemId: 'film' }]);
+    expect(searches()[1]).not.toHaveProperty('SearchInfo.Year');
+    page.unmount();
+  });
+
+  it('applies the match that is picked', async () => {
+    const { page, onApplied } = await open([match]);
+    await click(document.querySelector('[data-testid="identify-result"]')!);
+    await page.settle();
+    expect(page.requests.find((r) => r.path === '/Items/RemoteSearch/Apply/film')?.body).toEqual(match);
+    expect(onApplied).toHaveBeenCalledOnce();
+    page.unmount();
+  });
+});
+
+describe('the pictures of an item', () => {
+  const film = { Id: 'film', Name: 'Film', Type: 'Movie' } as BaseItemDto;
+  const pictures = [
+    { ImageType: 'Primary', ImageTag: 'p', Width: 1000, Height: 1500 },
+    { ImageType: 'Backdrop', ImageIndex: 1, ImageTag: 'b' },
+  ];
+  const open = () =>
+    renderPage(<ImagesTab item={film} />, {
+      server: (path, init) => {
+        if (path === '/Users/Me') return me;
+        if (init?.method && init.method !== 'GET') return null;
+        if (path === '/Items/film/Images') return pictures;
+        if (path === '/Items/film/RemoteImages')
+          return { Images: [{ Url: 'https://img.example/1.jpg', ProviderName: 'TMDb', Width: 10, Height: 20, Language: 'en' }] };
+        return [];
+      },
+    });
+  const section = (type: string) => document.querySelector(`[data-image-type="${type}"]`)!;
+  const changes = (page: Awaited<ReturnType<typeof open>>) =>
+    page.requests.filter((r) => r.method !== 'GET' && r.path.startsWith('/Items/')).map((r) => `${r.method} ${r.path}`);
+
+  it('are shown by kind, saying which are missing', async () => {
+    const page = await open();
+    expect(section('Primary').textContent).toContain('1000×1500');
+    expect(section('Logo').textContent).toContain(
+      t('media.metadataImagesTab.noImage', { kind: t('media.metadataImagesTab.logo').toLowerCase() }),
+    );
+    page.unmount();
+  });
+
+  it('are deleted one at a time, by number where there can be several', async () => {
+    const page = await open();
+    for (const type of ['Primary', 'Backdrop']) {
+      const before = changes(page).length;
+      await click(section(type).querySelector('figure button')!);
+      // Only after asking.
+      expect(changes(page)).toHaveLength(before);
+      await click(button(t('common.delete')));
+      await page.settle();
+    }
+    expect(changes(page)).toEqual(['DELETE /Items/film/Images/Primary', 'DELETE /Items/film/Images/Backdrop/1']);
+    page.unmount();
+  });
+
+  it('are found online and saved', async () => {
+    const page = await open();
+    await click(button(t('media.metadataImagesTab.findOnline'), section('Primary')));
+    await page.settle();
+    const [found] = document.querySelectorAll('[data-testid="remote-image"]');
+    expect(found.textContent).toBe('TMDb10×20 · en');
+    await click(found);
+    await page.settle();
+    expect(changes(page)).toEqual(['POST /Items/film/RemoteImages/Download']);
+    // Back at the overview.
+    expect(section('Primary')).not.toBeNull();
+    page.unmount();
+  });
+});
+
+describe('names with a comma', () => {
+  it('keeps names with a comma in one piece', async () => {
+    const song = {
+      Id: 'song',
+      Name: 'September',
+      Type: 'Audio',
+      AlbumArtists: [{ Name: 'Earth, Wind & Fire', Id: 'a' }],
+      ArtistItems: [{ Name: 'Earth, Wind & Fire', Id: 'a' }],
+    } as unknown as BaseItemDto & Record<string, unknown>;
+    const page = await renderPage(<DetailsTab item={song} onSaved={() => {}} />, {
+      server: (path, init) => (path === '/Users/Me' ? me : init?.method === 'POST' ? null : {}),
+    });
+    await submit(document.querySelector('form')!);
+    await page.settle();
+    const sent = page.requests.find((r) => r.method === 'POST' && r.path === '/Items/song')?.body;
+    page.unmount();
+    expect(sent).toMatchObject({ ArtistItems: [{ Name: 'Earth, Wind & Fire' }], AlbumArtists: [{ Name: 'Earth, Wind & Fire' }] });
   });
 });

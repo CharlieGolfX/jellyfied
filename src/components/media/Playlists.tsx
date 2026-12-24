@@ -1,6 +1,7 @@
 import { ListMusic, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addIds } from '@/api/ids';
 import { MEDIA } from '@/api/queries';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
@@ -102,7 +103,7 @@ export function AddToPlaylistDialog({ item, onClose }: { item: BaseItemDto | Bas
   };
 
   const add = useMutation({
-    mutationFn: (playlist: BaseItemDto) => api.post(`/Playlists/${playlist.Id}/Items`, undefined, { ids, userId }),
+    mutationFn: (playlist: BaseItemDto) => addIds(api, `/Playlists/${playlist.Id}/Items`, ids, { userId }),
     onSuccess: (_r, playlist) => done(playlist.Name ?? 'playlist'),
     onError: (e) => toast.error(e),
   });

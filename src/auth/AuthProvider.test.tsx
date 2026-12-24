@@ -277,3 +277,36 @@ describe('the saved accounts', () => {
     expect(listed()).toEqual([]);
   });
 });
+
+describe('several tabs', () => {
+  const store = (...accounts: unknown[]) => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+
+  it('keeps accounts that were added in another tab', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([saved('ann')]));
+    mount();
+    // Bob signs in in another tab.
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([saved('bob'), saved('ann')]));
+    window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNTS_KEY }));
+    act(() => auth.completeLogin('http://server:8096', 'Home', loginResult('cat')));
+    expect(loadAccounts().map((a) => a.userId)).toContain('bob');
+  });
+
+  it('does not bring back a sign-in that another tab locked away with a PIN', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    store(saved('ann'), saved('bob'));
+    mount();
+    store(saved('ann'), { ...saved('bob'), accessToken: '', sealed: true });
+    act(() => auth.completeLogin('http://server:8096', 'Home', loginResult('cat')));
+    expect(localStorage.getItem(ACCOUNTS_KEY)).not.toContain('token-bob');
+  });
+
+  it('shows accounts another tab added or removed', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(saved('ann')));
+    store(saved('ann'));
+    mount();
+    store(saved('ann'), saved('bob'));
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: ACCOUNTS_KEY })));
+    expect(auth.otherAccounts.map((a) => a.userId)).toEqual(['bob']);
+  });
+});

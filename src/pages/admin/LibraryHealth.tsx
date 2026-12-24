@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, ExternalLink, HeartPulse, RefreshCw, Square } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import type { ItemsResult, VirtualFolderInfo } from '@/api/types';
@@ -218,6 +218,8 @@ export default function LibraryHealthPage() {
     }
   };
   const stop = () => abort.current?.abort();
+  // Nobody sees how it goes once this page is left, and it keeps the server busy.
+  useEffect(() => () => abort.current?.abort(), []);
 
   const running = progress !== null;
   return (

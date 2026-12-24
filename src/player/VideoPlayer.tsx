@@ -144,7 +144,7 @@ function VideoPlayer({
 
   // ---- Up next -----------------------------------------------------------
   const queue = navState.queue;
-  const { nextId, nextItem } = useUpNext(itemId, item, queue);
+  const { nextId, nextItem, nextIndex } = useUpNext(itemId, item, queue, navState.queueIndex);
   // Honour the user's "Automatically play the next episode" preference for TV episodes.
   // A "stop at the end of this video" sleep timer also turns it off.
   const autoAdvance = !sleep.endOfVideo && (item?.Type !== 'Episode' || user?.Configuration?.EnableNextEpisodeAutoPlay !== false);
@@ -162,10 +162,10 @@ function VideoPlayer({
       syncManager.requestNext();
       return;
     }
-    const state: VideoPlayerState = { queue, token: generateId() };
+    const state: VideoPlayerState = { queue, queueIndex: nextIndex, token: generateId() };
     start(nextId, state);
     if (isPlayPath(window.location.pathname)) navigate(`/play/${nextId}`, { replace: true, state });
-  }, [nextId, queue, start, navigate, syncItemId, syncManager]);
+  }, [nextId, nextIndex, queue, start, navigate, syncItemId, syncManager]);
 
   // ---- Stream ------------------------------------------------------------
   const airPlay = useAirPlay(videoRef);
@@ -505,7 +505,8 @@ function VideoPlayer({
         miniBottom,
       );
 
-  if (itemError) {
+  // Only when there is nothing to play: a later request that fails is no reason to stop.
+  if (itemError && !item) {
     return (
       <div className={clsx(frameClass, 'flex flex-col items-center justify-center gap-3 p-4 text-center')}>
         <p className="text-sm text-muted">{errorMessage(itemError)}</p>

@@ -154,6 +154,10 @@
       "devices": "Enheter",
       "everyDeviceExceptThisOne": "Alle enheter unntatt denne må logge inn på nytt.",
       "everyDeviceThatHasSigned": "Alle enheter som har logget inn. Å fjerne en enhet logger den ut.",
+      "notSignedOut": {
+        "one": "{count} av {total} enheter kunne ikke logges ut.",
+        "other": "{count} av {total} enheter kunne ikke logges ut."
+      },
       "removeDevice": "Fjern enhet",
       "removeDeviceTitle": "Fjerne enheten?",
       "signedOut": "Logget ut",
@@ -317,6 +321,7 @@
       "refreshingMetadata": "Oppdaterer alle metadata i {name}",
       "removeConfirm": "Fjerne {name} fra Jellyfin? Mediefilene dine slettes ikke, men seerhistorikken for dette biblioteket går tapt.",
       "removeFolder": "Fjern mappe",
+      "removeFolderConfirm": "Fjerne {folder} fra {name}? Filene slettes ikke, men det som ligger i mappen forsvinner fra Jellyfin.",
       "removeLabel": "Fjern",
       "removeLibrary": "Fjern bibliotek",
       "removeLocation": "Fjern {loc}",
@@ -584,6 +589,7 @@
       "uninstallPlugin": "Avinstaller programtillegg",
       "updatedRestart": "Programtillegget er oppdatert. Start serveren på nytt for å ta det i bruk."
     },
+    "saved": "{label} er lagret",
     "tasks": {
       "cancelled": "Avbrutt",
       "description": "Vedlikeholdsjobber som Jellyfin kjører etter en plan. Du kan også kjøre dem manuelt.",
@@ -640,6 +646,7 @@
       "profile": "Profil",
       "remoteBitrateLimitMbps": "Ekstern bitrategrense (Mbps)",
       "removePassword": "Fjern passord",
+      "removePasswordConfirm": "Fjerne passordet til {name}? Da kan alle som når serveren, logge inn som denne brukeren.",
       "setPassword": "Angi passord",
       "tab": {
         "access": "Tilgang",
@@ -732,6 +739,7 @@
     "cancel": "Avbryt",
     "close": "Lukk",
     "collections": "Samlinger",
+    "confirm": "Bekreft",
     "create": "Opprett",
     "delete": "Slett",
     "editMetadata": "Rediger metadata",
@@ -909,6 +917,20 @@
       "replaceAllMetadata": "Erstatt alle metadata",
       "resumeFrom": "Fortsett fra {clock}"
     },
+    "credits": {
+      "castAndCrew": "Skuespillere og stab",
+      "director": {
+        "one": "Regissør",
+        "other": "Regissører"
+      },
+      "genres": "Sjangre",
+      "network": "Kanal",
+      "studio": "Studio",
+      "writer": {
+        "one": "Manusforfatter",
+        "other": "Manusforfattere"
+      }
+    },
     "episodeList": {
       "missing": "Mangler",
       "play": "Spill av {name}"
@@ -980,6 +1002,7 @@
       "posterSize": "Plakatstørrelse"
     },
     "searchBox": {
+      "failed": "Søket virket ikke. Prøv igjen.",
       "musicVideo": "Musikkvideo",
       "seeAllResultsFor": "Vis alle resultater for «{debounced}»",
       "tvShow": "TV-serie",
@@ -1142,10 +1165,12 @@
       "favorites": "Favoritter",
       "goToLetter": "Gå til titler som begynner på {l}",
       "goToSymbols": "Gå til titler som begynner med et tall eller symbol",
+      "gridView": "Rutenett",
       "hd": "HD",
       "inProgress": "Påbegynt",
       "jumpToLetter": "Hopp til en bokstav",
       "layout": "Visning",
+      "listView": "Liste",
       "sd": "SD",
       "watched": "Sett"
     }
@@ -1333,6 +1358,7 @@
       "lockHint": "Hindrer bibliotekskanninger og metadataoppdateringer i å endre det.",
       "lockThisItem": "Lås dette elementet",
       "metadataSaved": "Metadata lagret",
+      "onePerLine": "Én per linje.",
       "originalTitle": "Originaltittel",
       "overview": "Sammendrag",
       "parentalRating": "Aldersgrense",
@@ -1340,7 +1366,6 @@
       "rangeTen": "0 til 10",
       "releaseDate": "Utgivelsesdato",
       "seasonNumber": "Sesongnummer",
-      "separateWithCommas": "Skill med komma.",
       "sortTitle": "Sorteringstittel",
       "sortTitleHint": "La stå tomt for å sortere etter tittelen.",
       "studios": "Studioer",
@@ -1369,6 +1394,7 @@
       "backdrop": "Bakgrunnsbilde",
       "banner": "Banner",
       "couldNotReadTheFile": "Kunne ikke lese filen.",
+      "deleteConfirm": "Slette dette bildet fra serveren? Det kan ikke angres.",
       "deleteImageTitle": "Slett bilde",
       "deleteKindImage": "Slett bildet ({kind})",
       "downloadingImage": "Laster ned bildet…",
@@ -1420,7 +1446,8 @@
         "Intro": "Intro",
         "Outro": "Rulletekst",
         "Preview": "Forhåndsvisning",
-        "Recap": "Oppsummering"
+        "Recap": "Oppsummering",
+        "Unknown": "Ukjent"
       }
     },
     "findSubtitles": {
@@ -1573,18 +1600,34 @@
     },
     "playbackError": "Avspillingsfeil: {details}",
     "playbackInfo": {
+      "audioCopied": "lyd kopiert",
+      "audioTo": "lyd → {codec}",
+      "buffer": "Buffer",
+      "burnedIn": "brent inn",
+      "channels": "{count} kanaler",
       "closePlaybackInfo": "Lukk avspillingsinfo",
+      "container": "Beholder",
       "directPlay": "Direkte avspilling",
       "directStream": "Direkte strømming",
       "droppedFrames": "Tapte bilder",
+      "droppedOf": "{dropped} av {total}",
+      "embedded": "innebygd",
+      "externalFile": "ekstern fil",
+      "hardware": "maskinvare ({type})",
+      "inContainer": "i {container}",
+      "percentDone": "{percent} % ferdig",
       "playbackInfo": "Avspillingsinfo",
       "playerResolution": "Avspillerens oppløsning",
       "playMethod": "Avspillingsmetode",
+      "software": "programvare",
       "sourceAudio": "Kildelyd",
       "sourceVideo": "Kildevideo",
+      "speed": "Hastighet",
       "transcode": "Omkoding",
       "transcodeOutput": "Resultat av omkoding",
-      "transcodeReason": "Årsak til omkoding"
+      "transcodeReason": "Årsak til omkoding",
+      "videoCopied": "video kopiert",
+      "videoTo": "video → {codec}"
     },
     "remoteBar": {
       "deviceIsOffline": "Enheten er frakoblet",
@@ -1611,6 +1654,7 @@
       "slowerFaster": "Saktere / raskere",
       "volume": "Volum"
     },
+    "songFailed": "«{name}» kunne ikke spilles av.",
     "subtitleDelay": "Undertekstforsinkelse {delay}",
     "subtitleStyle": {
       "cyan": "Cyan",
@@ -1650,6 +1694,7 @@
       "emptyHint": "Spill av en film eller episode for å begynne å se sammen.",
       "everyoneOnTheServer": "Alle på serveren",
       "groupDeleted": "Gruppen er slettet",
+      "groupName": "Gruppen til {name}",
       "inviteOnly": "Kun inviterte",
       "inviteOnlyNote": "Bare de du velger, ser denne gruppen i Jellyfied og blir spurt om å bli med. Andre Jellyfin-apper viser den fortsatt.",
       "joinPlayback": "Bli med på avspillingen",

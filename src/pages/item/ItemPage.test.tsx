@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, type FakeServer } from '@/test/renderPage';
 import { button, click } from '@/test/dom';
 import { getWatchlist, setWatchlist } from '@/lib/watchlist';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { t } from '@/i18n';
+import { EpisodeRow } from './EpisodeList';
 import ItemPage from './ItemPage';
 
 /** The item page renders every kind of item it has a layout for. */
@@ -166,8 +169,45 @@ describe('the item page', () => {
     });
     await click(button('More'));
     await click(button('Find subtitles…'));
+    // The dialog is only loaded now, which takes a while on a busy machine.
+    await page.until(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Find subtitles for The Mock Movie'));
+    page.unmount();
+  });
+
+  it.each([
+    ['back to where it was found', '/found', '/found'],
+    ['home when it was opened by its address, not out of the app', `/item/${movie.Id}`, '/'],
+  ])('goes %s after deleting', async (_where, from, to) => {
+    const Where = () => <output>{useLocation().pathname}</output>;
+    const page = await renderPage(
+      <>
+        <Where />
+        <Routes>
+          <Route path="/item/:id" element={<ItemPage />} />
+          <Route path="*" element={<Link to={`/item/${movie.Id}`}>Found</Link>} />
+        </Routes>
+      </>,
+      {
+        path: from,
+        server: (path, init, url) =>
+          path === `/Items/${movie.Id}` && !init?.method?.startsWith('DEL') ? { ...movie, CanDelete: true } : server(path, init, url),
+      },
+    );
+    if (from !== `/item/${movie.Id}`) await click(button('Found'));
     await page.settle();
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Find subtitles for The Mock Movie');
+    await click(button(t('common.more')));
+    await click(button(t('common.delete')));
+    await click(button(t('common.delete'), document.querySelector('[role="dialog"]')!));
+    await page.settle();
+    expect(page.requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual([`/Items/${movie.Id}`]);
+    expect(page.container.querySelector('output')!.textContent).toBe(to);
+    page.unmount();
+  });
+
+  it('offers nothing to play of an episode that is missing', async () => {
+    const page = await renderPage(<EpisodeRow episode={{ ...episode, LocationType: 'Virtual' } as never} onPlay={() => {}} />, { server });
+    await click(button(t('common.more')));
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual([t('common.markAsWatched')]);
     page.unmount();
   });
 

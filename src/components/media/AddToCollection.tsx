@@ -1,6 +1,7 @@
 import { FolderPlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addIds, IDS_AT_ONCE } from '@/api/ids';
 import { MEDIA } from '@/api/queries';
 import type { BaseItemDto, ItemsResult } from '@/api/types';
 import { useApi, useCurrentUser, useSession } from '@/auth/AuthProvider';
@@ -64,13 +65,16 @@ export function AddToCollectionDialog({ item, onClose }: { item: BaseItemDto | B
   };
 
   const add = useMutation({
-    mutationFn: (collection: BaseItemDto) => api.post(`/Collections/${collection.Id}/Items`, undefined, { ids }),
+    mutationFn: (collection: BaseItemDto) => addIds(api, `/Collections/${collection.Id}/Items`, ids),
     onSuccess: (_r, collection) => done(collection.Name ?? 'collection'),
     onError: (e) => toast.error(e),
   });
 
   const create = useMutation({
-    mutationFn: (collectionName: string) => api.post('/Collections', undefined, { name: collectionName, ids }),
+    mutationFn: async (collectionName: string) => {
+      const made = await api.post<{ Id: string }>('/Collections', undefined, { name: collectionName, ids: ids.slice(0, IDS_AT_ONCE) });
+      await addIds(api, `/Collections/${made.Id}/Items`, ids.slice(IDS_AT_ONCE));
+    },
     onSuccess: (_r, collectionName) => done(collectionName),
     onError: (e) => toast.error(e),
   });

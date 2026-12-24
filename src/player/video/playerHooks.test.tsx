@@ -58,9 +58,9 @@ describe('what the player calls the item', () => {
 });
 
 describe('what plays next', () => {
-  const answer = async (item: BaseItemDto, queue?: string[]) => {
+  const answer = async (item: BaseItemDto, queue?: string[], position?: number) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { result, unmount } = renderHook(() => useUpNext(item.Id, item, queue), {
+    const { result, unmount } = renderHook(() => useUpNext(item.Id, item, queue, position), {
       wrapper: (children) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
     for (let i = 0; i < 4; i++) await act(async () => new Promise((r) => setTimeout(r, 5)));
@@ -89,6 +89,20 @@ describe('what plays next', () => {
     expect((await answer(film)).nextId).toBeUndefined();
     server.get.mockImplementation(async () => ({ Items: [episode] }));
     expect((await answer(episode)).nextId).toBeUndefined();
+  });
+
+  it('moves past a video that is in the queue twice', async () => {
+    // A, B, A, C: after B comes the second A, and after that C.
+    const queue = ['a', 'b', 'a', 'c'];
+    const order = ['a'];
+    let at: number | undefined = 0;
+    for (let i = 0; i < 3; i++) {
+      const next = await answer({ ...film, Id: order.at(-1)! }, queue, at);
+      order.push(next.nextId ?? 'end');
+      at = next.nextIndex;
+    }
+    expect(order).toEqual(queue);
+    expect((await answer({ ...film, Id: 'c' }, queue, at)).nextId).toBeUndefined();
   });
 });
 
@@ -162,6 +176,11 @@ describe('the media keys', () => {
     handlers.get('seekto')!({ seekTime: 0 });
     handlers.get('seekto')!({});
     handlers.get('nexttrack')!({});
+    expect(calls.togglePlay).toHaveBeenCalledOnce();
+    // "Play" is not "pause": nothing happens to a video that plays already.
+    Object.defineProperty(video, 'paused', { configurable: true, value: false });
+    handlers.get('play')!({});
+    Reflect.deleteProperty(video, 'paused');
     expect(calls.togglePlay).toHaveBeenCalledOnce();
     expect(video.pause).toHaveBeenCalledOnce();
     expect(calls.skip.mock.calls).toEqual([[-10], [5]]);

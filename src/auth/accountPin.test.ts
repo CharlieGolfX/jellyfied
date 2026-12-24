@@ -86,6 +86,14 @@ describe.each(['with the browser\u2019s cryptography', 'without it (plain http)'
     // Every try runs the slow hash written in JavaScript, which takes a while on a busy machine.
   }, 30_000);
 
+  it('counts tries made at the same time one by one', async () => {
+    await setPin(account, '4821', 'token-abc');
+    const tries = Array.from({ length: MAX_TRIES }, (_, i) => `000${i}`);
+    const results = await Promise.all(tries.map((pin) => checkPin(account, pin, 1_000_000)));
+    expect(results.filter((r) => 'lockedFor' in r)).toHaveLength(1);
+    expect(await checkPin(account, '4821', 1_000_000)).toEqual({ ok: false, lockedFor: LOCK_MS });
+  }, 30_000);
+
   it('can be removed', async () => {
     await setPin(account, '4821', 'token-abc');
     clearPin(account);

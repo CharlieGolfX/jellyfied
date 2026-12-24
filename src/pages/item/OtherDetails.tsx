@@ -14,10 +14,10 @@ import { ActionBar, DetailFrame, ExpandableText, MetaLine } from './common';
 import { t } from '@/i18n';
 
 export function PersonDetails({ item }: { item: BaseItemDto }) {
-  const base = { personIds: item.Id, recursive: true, sortBy: 'PremiereDate,ProductionYear,SortName', sortOrder: 'Descending', limit: 60 };
+  const base = { personIds: item.Id, recursive: true, sortBy: 'PremiereDate,ProductionYear,SortName', sortOrder: 'Descending' };
   const movies = useItems({ ...base, includeItemTypes: 'Movie' }, { key: ['person-movies', item.Id] });
   const shows = useItems({ ...base, includeItemTypes: 'Series' }, { key: ['person-shows', item.Id] });
-  const other = useItems({ ...base, includeItemTypes: 'MusicVideo,Video,Episode' }, { key: ['person-other', item.Id] });
+  const other = useItems({ ...base, includeItemTypes: 'MusicVideo,Video,Episode', limit: 60 }, { key: ['person-other', item.Id] });
 
   const born = formatDay(item.PremiereDate, { dateStyle: 'long' });
   const died = formatDay(item.EndDate, { dateStyle: 'long' });

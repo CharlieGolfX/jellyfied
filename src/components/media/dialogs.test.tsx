@@ -121,6 +121,30 @@ describe('editing a playlist', () => {
 });
 
 describe('adding to a collection', () => {
+  it('makes a big new one in parts, as the server refuses a very long address', async () => {
+    const items = Array.from({ length: 250 }, (_, i) => item(`i${i}`));
+    const sent: string[][] = [];
+    const page = await renderPage(<AddToCollectionDialog item={items} onClose={vi.fn()} />, {
+      server: (path, init, url) => {
+        if (init?.method === 'POST' && path.startsWith('/Collections')) {
+          sent.push([path, ...url.searchParams.get('ids')!.split(',')]);
+          return path === '/Collections' ? { Id: 'new' } : null;
+        }
+        return server(path, init, url);
+      },
+    });
+    await fill(field('New collection name'), 'Everything');
+    await submit(document.querySelector('form')!);
+    await page.settle();
+    expect(sent.map(([path, ...ids]) => [path, ids.length])).toEqual([
+      ['/Collections', 100],
+      ['/Collections/new/Items', 100],
+      ['/Collections/new/Items', 50],
+    ]);
+    expect(sent.flatMap(([, ...ids]) => ids)).toEqual(items.map((i) => i.Id));
+    page.unmount();
+  });
+
   it('adds to the one picked, or makes one', async () => {
     const page = await renderPage(<AddToCollectionDialog item={[item('a'), item('b')]} onClose={() => {}} />, { server });
     await click(button('Classics'));

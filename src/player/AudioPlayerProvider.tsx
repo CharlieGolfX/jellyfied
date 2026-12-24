@@ -10,6 +10,8 @@ import { castPlay, getChromecast } from './chromecast';
 import { usePlaytimeTracker } from './usePlaytimeTracker';
 import type { SyncPlayManager, SyncPlayQueueState } from './syncplay';
 import { VOLUME_KEY } from './video/shared';
+import { useToast } from '@/components/ui/Toast';
+import { t } from '@/i18n';
 import { readString, writeString } from '@/lib/storage';
 import { gainToVolume, normalizationGain, useNormalizationMode } from './normalization';
 
@@ -40,11 +42,11 @@ interface AudioPlayerActions {
    * Plays a SyncPlay group's queue from `index`, at `startTicks`, following the group: playing,
    * pausing and seeking go through it, and at the end of a track it moves on for everyone.
    */
-  playForGroup: (manager: SyncPlayManager, items: BaseItemDto[], index: number, startTicks: number, playlistItemId: string) => void;
+  playForGroup: (manager: SyncPlayManager, songs: GroupSong[], index: number, startTicks: number, playlistItemId: string) => void;
   /** Stops following the group; what is loaded stays, as this browser's own. */
   leaveGroup: () => void;
   /** The group's queue changed: songs added or removed, shuffled, or repeat changed. */
-  updateGroupQueue: (items: BaseItemDto[], state: SyncPlayQueueState) => void;
+  updateGroupQueue: (songs: GroupSong[], state: SyncPlayQueueState) => void;
   enqueue: (items: BaseItemDto[]) => void;
   playNext: (items: BaseItemDto[]) => void;
   toggle: () => void;
@@ -68,6 +70,16 @@ type AudioPlayerState = AudioPlayerStatus & AudioPlayerActions;
 const AudioPlayerContext = createContext<AudioPlayerState | null>(null);
 const AudioActionsContext = createContext<AudioPlayerActions | null>(null);
 const AudioTimeContext = createContext(0);
+
+/** A song in a SyncPlay group's queue. That can hold videos too, which the music player leaves out. */
+export interface GroupSong {
+  item: BaseItemDto;
+  /** Its place in the group's queue. */
+  entry: number;
+}
+
+/** After this many songs in a row that don't play, it isn't the songs: stop instead of running through the queue. */
+const MAX_FAILED = 3;
 
 /** The group this player follows, and the queue entry it is on. */
 interface GroupPlayback {
@@ -126,12 +138,17 @@ function shuffle<T>(arr: T[]): T[] {
 
 export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const { api } = useAuth();
+  const toast = useToast();
   // One audio element for the life of the app.
   const [audioElement] = useState(() => (typeof Audio === 'undefined' ? null : Object.assign(new Audio(), { preload: 'auto' })));
   const audioRef = useRef<HTMLAudioElement | null>(audioElement);
 
   const [queue, setQueue] = useState<BaseItemDto[]>([]);
   const [index, setIndex] = useState(0);
+  /** Raised to load a song again although it is the one loaded: the queue has it twice in a row. */
+  const [reloads, setReloads] = useState(0);
+  /** Where each song is in the group's queue, while playing along with one. */
+  const groupEntries = useRef<number[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -162,6 +179,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     stateRef.current = { queue, index, repeat, api, group };
   });
+  /** Moves to another place in the queue. */
+  const goTo = useCallback((i: number) => {
+    const { queue: q, index: from } = stateRef.current;
+    if (i !== from && q[i] && q[i].Id === q[from]?.Id) setReloads((n) => n + 1);
+    setIndex(i);
+  }, []);
   const sessionRef = useRef<{ itemId: string; playSessionId: string } | null>(null);
 
   const reportStop = useCallback((keepalive = false) => {
@@ -217,8 +240,11 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       IsPaused: false,
       NowPlayingQueue: stateRef.current.queue.map((q) => ({ Id: q.Id })),
     });
-  }, [currentId, api]);
+  }, [currentId, reloads, api]);
   // oxlint-enable react/set-state-in-effect, react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
+
+  /** How many songs in a row did not play. */
+  const failed = useRef(0);
 
   // Wire up element events once.
   useEffect(() => {
@@ -230,6 +256,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     };
     const onPlay = () => setIsPlaying(true);
     const onPlaying = () => {
+      failed.current = 0;
       setIsPlaying(true);
       setIsLoading(false);
     };
@@ -254,12 +281,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         void audio.play();
         return;
       }
-      if (i + 1 < q.length) setIndex(i + 1);
+      if (i + 1 < q.length) goTo(i + 1);
       else if (r === 'all' && q.length > 0) {
         if (q.length === 1) {
           audio.currentTime = 0;
           void audio.play();
-        } else setIndex(0);
+        } else goTo(0);
       } else {
         reportStop();
         setIsPlaying(false);
@@ -268,6 +295,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     const onError = () => {
       setIsLoading(false);
       setIsPlaying(false);
+      const { queue: q, index: i, group: g } = stateRef.current;
+      if (!q[i]) return;
+      toast.error(t('player.songFailed', { name: q[i].Name ?? '' }));
+      failed.current++;
+      // On with the next one, unless a group decides what plays.
+      if (!g && failed.current < MAX_FAILED && i + 1 < q.length) goTo(i + 1);
     };
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('durationchange', onDuration);
@@ -289,7 +322,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener('ended', onEnded);
       audio.removeEventListener('error', onError);
     };
-  }, [reportStop]);
+  }, [reportStop, goTo, toast]);
 
   // Periodic progress reports.
   useEffect(() => {
@@ -384,6 +417,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       if (sendToCastTarget(items, 'PlayNow', startIndex)) return;
       setGroup(null);
       const audio = audioRef.current;
+      failed.current = 0;
       const sameTrack = stateRef.current.queue[stateRef.current.index]?.Id === items[startIndex]?.Id;
       setQueue(items);
       setIndex(startIndex);
@@ -396,7 +430,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const playForGroup = useCallback(
-    (manager: SyncPlayManager, items: BaseItemDto[], startIndex: number, startTicks: number, playlistItemId: string) => {
+    (manager: SyncPlayManager, songs: GroupSong[], startIndex: number, startTicks: number, playlistItemId: string) => {
+      const items = songs.map((s) => s.item);
+      groupEntries.current = songs.map((s) => s.entry);
       const start = ticksToSeconds(startTicks);
       const audio = audioRef.current;
       const sameTrack = stateRef.current.queue[stateRef.current.index]?.Id === items[startIndex]?.Id;
@@ -414,12 +450,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setShuffled(false);
   }, []);
 
-  const updateGroupQueue = useCallback((items: BaseItemDto[], state: SyncPlayQueueState) => {
+  const updateGroupQueue = useCallback((songs: GroupSong[], state: SyncPlayQueueState) => {
     if (!stateRef.current.group) return;
-    const playing = state.queue[state.index];
-    setQueue(items);
+    groupEntries.current = songs.map((s) => s.entry);
+    setQueue(songs.map((s) => s.item));
     // Where the playing song is now; the song itself doesn't change here.
-    const at = items.findIndex((i) => i.Id === playing);
+    const at = groupEntries.current.indexOf(state.index);
     if (at >= 0) setIndex(at);
     setRepeat(state.repeat);
     setShuffled(state.shuffled);
@@ -478,9 +514,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       g.manager.requestNext();
       return;
     }
-    if (i + 1 < q.length) setIndex(i + 1);
-    else if (r === 'all' && q.length > 1) setIndex(0);
-  }, []);
+    if (i + 1 < q.length) goTo(i + 1);
+    else if (r === 'all' && q.length > 1) goTo(0);
+  }, [goTo]);
 
   const previous = useCallback(() => {
     const audio = audioRef.current;
@@ -493,9 +529,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       if (!g.manager.requestPrevious() && audio) audio.currentTime = 0;
       return;
     }
-    if (i > 0) setIndex(i - 1);
+    if (i > 0) goTo(i - 1);
     else if (audio) audio.currentTime = 0;
-  }, []);
+  }, [goTo]);
 
   const seek = useCallback((seconds: number) => {
     const audio = audioRef.current;
@@ -504,23 +540,30 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setCurrentTime(audio.currentTime);
   }, []);
 
-  const jumpTo = useCallback((i: number) => {
-    const g = stateRef.current.group;
-    if (g) g.manager.jumpTo(i);
-    else setIndex(i);
-  }, []);
+  const jumpTo = useCallback(
+    (i: number) => {
+      const g = stateRef.current.group;
+      if (g) g.manager.jumpTo(groupEntries.current[i] ?? i);
+      else goTo(i);
+    },
+    [goTo],
+  );
 
   // In a group, removing, shuffling and repeating are the group's: the server sends the result back.
   const removeAt = useCallback((i: number) => {
     const { queue: q, index: cur, group: g } = stateRef.current;
     if (g) {
-      g.manager.remove(i);
+      g.manager.remove(groupEntries.current[i] ?? i);
       return;
     }
     const nextQueue = q.filter((_, idx) => idx !== i);
     setQueue(nextQueue);
     if (i < cur) setIndex(cur - 1);
-    else if (i === cur) setIndex(Math.max(0, Math.min(cur, nextQueue.length - 1)));
+    else if (i === cur) {
+      const at = Math.max(0, Math.min(cur, nextQueue.length - 1));
+      if (nextQueue[at]?.Id === q[cur]?.Id) setReloads((n) => n + 1);
+      setIndex(at);
+    }
   }, []);
 
   const stop = useCallback(() => {
@@ -562,20 +605,28 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       ms.metadata = null;
       return;
     }
+    const audio = audioRef.current;
     const artId = current.AlbumId && current.AlbumPrimaryImageTag ? current.AlbumId : current.Id;
     const artTag = current.AlbumId && current.AlbumPrimaryImageTag ? current.AlbumPrimaryImageTag : current.ImageTags?.Primary;
-    ms.metadata = new MediaMetadata({
+    const metadata = new MediaMetadata({
       title: current.Name ?? '',
       artist: current.Artists?.join(', ') ?? current.AlbumArtist ?? '',
       album: current.Album ?? '',
       artwork: artTag ? [{ src: api.imageUrl(artId, 'Primary', { tag: artTag, maxWidth: 512 }), sizes: '512x512' }] : [],
     });
-    // Not a toggle: after a Bluetooth reconnect the system's idea of the state can be the wrong way round.
-    ms.setActionHandler('play', resume);
-    ms.setActionHandler('pause', pause);
-    ms.setActionHandler('nexttrack', next);
-    ms.setActionHandler('previoustrack', previous);
-    ms.setActionHandler('seekto', (d) => d.seekTime !== undefined && seek(d.seekTime));
+    const claim = () => {
+      ms.metadata = metadata;
+      // Not a toggle: after a Bluetooth reconnect the system's idea of the state can be the wrong way round.
+      ms.setActionHandler('play', resume);
+      ms.setActionHandler('pause', pause);
+      ms.setActionHandler('nexttrack', next);
+      ms.setActionHandler('previoustrack', previous);
+      ms.setActionHandler('seekto', (d) => d.seekTime !== undefined && seek(d.seekTime));
+    };
+    claim();
+    // A video that played in between has taken the controls, and let go of them when it closed.
+    audio?.addEventListener('play', claim);
+    return () => audio?.removeEventListener('play', claim);
   }, [current, api, resume, pause, next, previous, seek]);
 
   const actions = useMemo<AudioPlayerActions>(

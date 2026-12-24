@@ -1,6 +1,15 @@
 import clsx from 'clsx';
 import { Check } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { onEscape } from './onEscape';
 
@@ -16,6 +25,9 @@ export interface MenuItem {
   divider?: boolean;
   header?: boolean;
 }
+
+/** What can be picked in a menu. */
+const CHOICES = '[role^="menuitem"]:not(:disabled)';
 
 interface MenuProps {
   trigger: (props: { open: boolean; toggle: (e: ReactMouseEvent) => void }) => ReactNode;
@@ -33,6 +45,11 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
   const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
 
   const close = useCallback(() => setOpen(false), []);
+  /** Closes it and goes back to its button, so the keyboard goes on from there. */
+  const closeToTrigger = useCallback(() => {
+    setOpen(false);
+    anchorRef.current?.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
+  }, []);
 
   const toggle = useCallback((e: ReactMouseEvent) => {
     e.preventDefault();
@@ -73,7 +90,8 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
       else place();
     };
     document.addEventListener('mousedown', onDown);
-    const offEscape = onEscape(close);
+    const offEscape = onEscape(closeToTrigger);
+    menuRef.current?.querySelector<HTMLElement>(CHOICES)?.focus({ preventScroll: true });
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     return () => {
@@ -82,7 +100,23 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
     };
-  }, [open, close, place]);
+  }, [open, close, closeToTrigger, place]);
+
+  /** The arrow keys, Home and End go through the choices; Tab leaves the menu. */
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    // What is around the menu's button in the page must not take these keys for its own.
+    e.stopPropagation();
+    if (e.key === 'Tab') return closeToTrigger();
+    // The arrow-key navigation has moved already.
+    if (e.defaultPrevented) return;
+    const choices = [...(menuRef.current?.querySelectorAll<HTMLElement>(CHOICES) ?? [])];
+    const at = choices.indexOf(document.activeElement as HTMLElement);
+    const moves: Record<string, number | undefined> = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 };
+    const to = moves[e.key];
+    if (to === undefined || !choices.length) return;
+    e.preventDefault();
+    choices.at(to % choices.length)?.focus();
+  };
 
   return (
     <span ref={anchorRef} className={clsx('inline-flex', className)}>
@@ -100,6 +134,7 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
               maxHeight: pos?.maxHeight,
             }}
             onClick={(e) => e.stopPropagation()}
+            onKeyDown={onKeyDown}
           >
             {items.map((item, i) => {
               if (item.divider) return <div key={i} className="my-1.5 h-px bg-white/10" />;
@@ -117,7 +152,7 @@ export function Menu({ trigger, items, align = 'right', width = 224, className }
                   disabled={item.disabled}
                   onClick={(e) => {
                     e.preventDefault();
-                    if (!item.keepOpen) close();
+                    if (!item.keepOpen) closeToTrigger();
                     item.onSelect?.();
                   }}
                   className={clsx(

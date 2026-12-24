@@ -114,6 +114,7 @@ function fetchGuide(api: JellyfinApi, source: string, channels: IptvChannel[], s
 /** What is on, for the channels that have a programme guide. A source without one is no error. */
 export function useIptvGuide(channels: IptvChannel[]): (channel: IptvChannel) => Programme[] | undefined {
   const api = useApi();
+  const sources = useIptvSettings().data?.sources;
   const bySource = useMemo(() => {
     const map = new Map<string, IptvChannel[]>();
     for (const c of channels) {
@@ -125,7 +126,9 @@ export function useIptvGuide(channels: IptvChannel[]): (channel: IptvChannel) =>
   }, [channels]);
   const guides = useQueries({
     queries: bySource.map(([source, list]) => ({
-      queryKey: [IPTV, 'guide', source, list.length],
+      // The addresses are part of it, so another guide is read right away. Only administrators know
+      // them, but they are who changes them.
+      queryKey: [IPTV, 'guide', source, addressesOf(sources?.find((s) => s.id === source)), list.length],
       queryFn: ({ signal }: { signal: AbortSignal }) => fetchGuide(api, source, list, signal),
       staleTime: 3 * 60 * 60_000,
       gcTime: 3 * 60 * 60_000,
@@ -143,6 +146,8 @@ export function useIptvGuide(channels: IptvChannel[]): (channel: IptvChannel) =>
     };
   }, [bySource, guides]);
 }
+
+const addressesOf = (source: IptvSource | undefined) => [source?.guideUrl ?? '', source?.url ?? ''];
 
 const combineGuides = (results: { data?: Guide }[]) => results.map((r) => r.data);
 

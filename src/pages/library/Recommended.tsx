@@ -3,7 +3,7 @@ import type { Query } from '@/api/client';
 import { useItems, useLatest, useNextUp, useResume } from '@/api/queries';
 import type { BaseItemDto } from '@/api/types';
 import { Hub } from '@/components/media/Hub';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, ErrorState } from '@/components/ui/States';
 import { t } from '@/i18n';
 
 export function Recommended({ library }: { library: BaseItemDto }) {
@@ -77,7 +77,14 @@ export function Recommended({ library }: { library: BaseItemDto }) {
   const square = type === 'music';
   const noContent = !latest.isLoading && (latest.data?.length ?? 0) === 0 && !random.isLoading && (random.data?.Items.length ?? 0) === 0;
 
+  const failed = [latest, resume, nextUp, released, topRated, recentlyPlayed, newEpisodes, random, mostPlayed].filter(
+    (q) => q.error && !q.data,
+  );
+  const retry = () => failed.forEach((q) => void q.refetch());
+
   if (noContent) {
+    // Not knowing is not the same as being empty.
+    if (failed.length) return <ErrorState error={failed[0].error} onRetry={retry} />;
     return <EmptyState title={t('library.recommended.thisLibraryIsEmpty')}>{t('library.recommended.addMediaToTheLibrary')}</EmptyState>;
   }
 
@@ -105,6 +112,7 @@ export function Recommended({ library }: { library: BaseItemDto }) {
         items={random.data?.Items}
         shape={square ? 'square' : 'poster'}
       />
+      {failed.length > 0 && <ErrorState error={failed[0].error} onRetry={retry} className="py-6!" />}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   episodeLabel,
   formatBitrate,
   formatDate,
+  formatDuration,
   formatDay,
   formatBytes,
   formatClock,
@@ -61,6 +62,13 @@ describe('formatRuntime', () => {
     expect(formatRuntime(10 * TICKS_PER_SECOND)).toBe('< 1 min');
     expect(formatRuntime(0)).toBe('');
     expect(formatRuntime(null)).toBe('');
+  });
+});
+
+describe('formatDuration', () => {
+  it('goes by what the number rounds to', () => {
+    expect([40, 59.7, 60, 720, 3599, 5400].map(formatDuration)).toEqual(['40 sec', '1 min', '1 min', '12 min', '1 hr', '1.5 hr']);
+    expect(formatDuration(-1)).toBe('');
   });
 });
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '@/auth/AuthProvider';
 import { useToast } from '@/components/ui/Toast';
+import { t } from '@/i18n';
 
 export function AdminPage({
   title,
@@ -49,7 +50,7 @@ export function StatusPill({ tone, children }: { tone: 'green' | 'amber' | 'red'
  * Load-and-save helper for Jellyfin's configuration objects. Saving posts the full object back,
  * which is what the server expects.
  */
-export function useConfigEditor<T extends Record<string, unknown>>(path: string, label = 'Settings') {
+export function useConfigEditor<T extends Record<string, unknown>>(path: string, label: string) {
   const api = useApi();
   const toast = useToast();
   const qc = useQueryClient();
@@ -57,7 +58,7 @@ export function useConfigEditor<T extends Record<string, unknown>>(path: string,
   const save = useMutation({
     mutationFn: (value: T) => api.post(path, value),
     onSuccess: () => {
-      toast.success(`${label} saved`);
+      toast.success(t('admin.saved', { label }));
       void qc.invalidateQueries({ queryKey: ['admin', 'config', path] });
     },
     onError: (e) => toast.error(e),

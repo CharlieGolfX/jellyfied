@@ -25,8 +25,8 @@ const TABS: { id: TabId; label: string }[] = [
 
 type Shows = 'favorites' | 'all';
 const SHOWS_KEY = 'jellyfied.calendarShows';
-/** Placeholder episodes the server has made for a show, at most this many at a time. */
-const MISSING_LIMIT = 3000;
+/** The missing episodes come this many at a time: with many long shows there can be thousands. */
+const MISSING_PAGE = 3000;
 
 function useFavoriteSeries() {
   const api = useApi();
@@ -178,24 +178,36 @@ function Missing({ series, now }: { series?: Set<string>; now: Date }) {
   const today = localDay(now);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [MEDIA, 'calendar-missing', userId, today],
-    queryFn: () =>
-      api.get<ItemsResult>('/Items', {
-        userId,
-        recursive: true,
-        includeItemTypes: 'Episode',
-        isMissing: true,
-        maxPremiereDate: new Date().toISOString(),
-        sortBy: 'SeriesSortName,ParentIndexNumber,IndexNumber',
-        fields: ['PrimaryImageAspectRatio'],
-        enableUserData: false,
-        limit: MISSING_LIMIT,
-      }),
+    queryFn: async ({ signal }) => {
+      const maxPremiereDate = new Date().toISOString();
+      const episodes: BaseItemDto[] = [];
+      for (;;) {
+        const page = await api.get<ItemsResult>(
+          '/Items',
+          {
+            userId,
+            recursive: true,
+            includeItemTypes: 'Episode',
+            isMissing: true,
+            maxPremiereDate,
+            sortBy: 'SeriesSortName,ParentIndexNumber,IndexNumber',
+            fields: ['PrimaryImageAspectRatio'],
+            enableUserData: false,
+            startIndex: episodes.length,
+            limit: MISSING_PAGE,
+          },
+          signal,
+        );
+        episodes.push(...page.Items);
+        if (page.Items.length < MISSING_PAGE) return episodes;
+      }
+    },
     staleTime: 15 * 60_000,
   });
 
   if (isLoading) return <PageSpinner />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
-  const shows = missingByShow(data?.Items ?? [], { now, series, specials });
+  const shows = missingByShow(data ?? [], { now, series, specials });
   const total = shows.reduce((n, s) => n + s.count, 0);
 
   return (

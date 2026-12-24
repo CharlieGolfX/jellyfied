@@ -28,6 +28,9 @@ export function xmltvTime(text: string): number {
 
 const END = '</programme>';
 
+/** How long the last programme of a channel is taken to be, when the guide doesn't say. */
+const UNKNOWN_LENGTH = 2 * 3600_000;
+
 /**
  * Reads an XMLTV guide piece by piece and keeps only the wanted channels' programmes that are on
  * between `from` and `to`: a guide can be far larger than what is needed of it.
@@ -41,7 +44,8 @@ export function guideReader(wanted: Set<string>, from: number, to: number) {
     if (!wanted.has(channel)) return;
     const start = xmltvTime(/\sstart="([^"]*)"/.exec(head)?.[1] ?? '');
     const stop = xmltvTime(/\sstop="([^"]*)"/.exec(head)?.[1] ?? '');
-    if (!(stop > from && start < to)) return;
+    // The end may be left out: it is where the next programme starts, which `done` fills in.
+    if (!(start < to) || stop <= from) return;
     const title = /<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/.exec(entry)?.[1];
     if (!title) return;
     let list = guide.get(channel);
@@ -65,7 +69,15 @@ export function guideReader(wanted: Set<string>, from: number, to: number) {
       }
     },
     done(): Guide {
-      for (const list of guide.values()) list.sort((a, b) => a.start - b.start);
+      for (const [channel, list] of guide) {
+        list.sort((a, b) => a.start - b.start);
+        list.forEach((p, i) => {
+          if (Number.isNaN(p.stop)) p.stop = list[i + 1]?.start ?? p.start + UNKNOWN_LENGTH;
+        });
+        const on = list.filter((p) => p.stop > from);
+        if (on.length) guide.set(channel, on);
+        else guide.delete(channel);
+      }
       return guide;
     },
   };

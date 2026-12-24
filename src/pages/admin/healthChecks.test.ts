@@ -73,3 +73,9 @@ describe('HealthCollector', () => {
     expect(report.unreadable).toEqual([]);
   });
 });
+
+describe('known problems', () => {
+  it('does not take an item that is in two libraries for a duplicate of itself', () => {
+    expect(findDuplicates([found(item('a')), found(item('a'), 'All films')])).toEqual([]);
+  });
+});

@@ -78,8 +78,11 @@ export function EpisodeRow({ episode, onPlay }: { episode: BaseItemDto; onPlay: 
             </button>
             <Menu
               items={[
-                { label: t('common.play'), icon: <Play size={16} />, onSelect: onPlay },
-                ...(pct > 0 ? [{ label: t('common.playFromBeginning'), onSelect: () => play(episode, { fromStart: true }) }] : []),
+                // There is nothing to play of one the library doesn't have.
+                ...(missing ? [] : [{ label: t('common.play'), icon: <Play size={16} />, onSelect: onPlay }]),
+                ...(pct > 0 && !missing
+                  ? [{ label: t('common.playFromBeginning'), onSelect: () => play(episode, { fromStart: true }) }]
+                  : []),
                 {
                   label: played ? t('common.markAsUnwatched') : t('common.markAsWatched'),
                   onSelect: () => setPlayed.mutate({ id: episode.Id, played: !played }, { onError: (e) => toast.error(e) }),

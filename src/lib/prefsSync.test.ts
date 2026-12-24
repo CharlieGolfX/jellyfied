@@ -17,6 +17,25 @@ describe('mergePrefs', () => {
     expect(mergePrefs({}, { theme: null, home: 'local' }, keys)).toEqual({ apply: {}, push: true });
   });
 
+  it('removes what was removed on another device instead of sending it up again', () => {
+    expect(mergePrefs({ 'jellyfied.removed': '["home"]' }, { theme: null, home: 'local' }, keys)).toEqual({
+      apply: { home: null },
+      push: false,
+    });
+    expect(mergePrefs({ 'jellyfied.removed': '["home"]' }, { theme: null, home: null }, keys)).toEqual({ apply: {}, push: false });
+  });
+
+  it('goes by the value when the account has one after all, as an older version leaves it', () => {
+    expect(mergePrefs({ 'jellyfied.removed': '["home"]', home: 'remote' }, { theme: null, home: null }, keys)).toEqual({
+      apply: { home: 'remote' },
+      push: false,
+    });
+  });
+
+  it.each(['{broken', 'null', '"home"', '{"home":true}', '[1,null]'])('takes nothing as removed from %s', (removed) => {
+    expect(mergePrefs({ 'jellyfied.removed': removed }, { theme: null, home: 'local' }, keys)).toEqual({ apply: {}, push: true });
+  });
+
   it('ignores preferences of other apps stored next to ours', () => {
     expect(mergePrefs({ skipForwardLength: '30000', theme: 'remote' }, { theme: 'remote', home: null }, keys)).toEqual({
       apply: {},

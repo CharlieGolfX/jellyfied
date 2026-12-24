@@ -1,5 +1,5 @@
 import { Cast, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { cardImage, imageSrc } from '@/api/images';
 import type { BaseItemDto } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
@@ -159,6 +159,15 @@ function RemoteBarView({
   /** A position just asked for, shown until the device has had time to report it. */
   const [pending, setPending] = useState<{ seek: number; until: number } | null>(null);
 
+  /** The same for the volume, which is sent once the slider rests for a moment, not at every step. */
+  const [asked, setAsked] = useState<{ volume: number; until: number } | null>(null);
+  const volumeTimer = useRef(0);
+  const askVolume = (volume: number) => {
+    setAsked({ volume, until: Date.now() + 3000 });
+    window.clearTimeout(volumeTimer.current);
+    volumeTimer.current = window.setTimeout(() => controls.setVolume(volume), 150);
+  };
+
   const paused = Boolean(state?.IsPaused);
 
   const reportedTicks = state?.PositionTicks ?? 0;
@@ -179,7 +188,7 @@ function RemoteBarView({
     pending,
     duration,
   });
-  const volume = state?.VolumeLevel ?? 100;
+  const volume = asked && asked.until > now ? asked.volume : (state?.VolumeLevel ?? 100);
 
   return (
     <div
@@ -277,10 +286,9 @@ function RemoteBarView({
             min={0}
             max={100}
             step={1}
-            key={volume}
-            defaultValue={volume}
+            value={volume}
             disabled={!item}
-            onChange={(e) => controls.setVolume(Number(e.target.value))}
+            onChange={(e) => askVolume(Number(e.target.value))}
             className="hidden w-24 disabled:opacity-30 lg:block"
             aria-label={t('player.remoteBar.deviceVolume')}
           />

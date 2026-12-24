@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { itemsByIds } from '@/api/ids';
 import { CARD_QUERY, MEDIA } from '@/api/queries';
-import type { BaseItemDto, ItemsResult } from '@/api/types';
+import type { BaseItemDto } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
 import { isFinished, pruneWatchlist, useWatchlist } from '@/lib/watchlist';
 
@@ -15,7 +16,7 @@ export function useWatchlistItems(): { items: BaseItemDto[] | undefined; loading
   const ids = useWatchlist();
   const query = useQuery({
     queryKey: [MEDIA, 'watchlist', ids],
-    queryFn: async () => ({ ids, items: (await api.get<ItemsResult>('/Items', { ...CARD_QUERY, userId, ids })).Items }),
+    queryFn: async () => ({ ids, items: await itemsByIds(api, ids, { ...CARD_QUERY, userId }) }),
     enabled: ids.length > 0,
     // Taking one off shouldn't blank the row while the rest load again.
     placeholderData: keepPreviousData,

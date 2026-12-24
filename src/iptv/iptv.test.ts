@@ -35,9 +35,25 @@ describe('reading a channel list', () => {
     expect(channels.map((c) => c.name)).toEqual(['Canal Uno, Málaga', 'Two', 'nameless.example']);
   });
 
+  it('knows which need headers a browser cannot send', () => {
+    const needs = (attrs: string, option = '') =>
+      parsePlaylist(`#EXTINF:-1 ${attrs},A\n${option}\nhttps://a.example/x`, 's')[0].needsHeaders;
+    expect([needs('http-referer="https://a.example"'), needs('http-referrer="https://a.example"'), needs('tvg-id="a"')]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    expect(needs('', '#EXTVLCOPT:http-user-agent=TV')).toBe(true);
+  });
+
   it('gives a channel the same id every time', () => {
     expect(parsePlaylist(LIST, 'other').map((c) => c.id)).toEqual(channels.map((c) => c.id));
     expect(new Set(channels.map((c) => c.id)).size).toBe(3);
+  });
+
+  it('reads the rest of a list with an address that is not one', () => {
+    const text = '#EXTM3U\n#EXTINF:-1,\nhttp://[broken\n#EXTINF:-1,Good\nhttps://tv.example/good.m3u8\n';
+    expect(parsePlaylist(text, 's').map((c) => c.name)).toContain('Good');
   });
 });
 
@@ -81,6 +97,20 @@ describe('a programme guide', () => {
       { start: at(11), stop: at(12), title: 'Later' },
     ]);
     expect(nowAndNext(guide.get('a'), at(10) + 1)).toMatchObject({ now: { title: "Tom & Jerry 's" }, next: { title: 'Later' } });
+  });
+
+  it('lets a programme without an end run until the next one', () => {
+    const programme = (hour: string, title: string) =>
+      `<programme start="20261220${hour}0000" channel="a"><title>${title}</title></programme>`;
+    const reader = guideReader(new Set(['a', 'b']), at(10), at(24));
+    reader.push(programme('06', 'Over') + programme('09', 'On now') + programme('12', 'Last'));
+    reader.push(programme('06', 'Long gone').replace('channel="a"', 'channel="b"'));
+    const guide = reader.done();
+    expect(guide.get('a')).toEqual([
+      { start: at(9), stop: at(12), title: 'On now' },
+      { start: at(12), stop: at(14), title: 'Last' },
+    ]);
+    expect(guide.has('b')).toBe(false);
   });
 
   it('understands offsets from UTC', () => {

@@ -1,7 +1,16 @@
 import { useMemo, useRef } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { useApi, useSession } from '@/auth/AuthProvider';
 import type { Query } from './client';
+import { itemsByIds } from './ids';
 import type { BaseItemDto, ItemsResult, LegacyQueryFilters, MediaSegment, QueryFilters, UserItemData } from './types';
 
 export const CARD_FIELDS = [
@@ -85,24 +94,50 @@ export function useItems(query: Query, opts: { enabled?: boolean; key?: QueryKey
 
 export const PAGE_SIZE = 100;
 
+/** One page of a list; in a random order, along with that order: the ids of the whole list. */
+type ItemsPage = ItemsResult & { order?: string[] };
+
 /**
  * A list loaded a page at a time. It normally starts at the top; with `start` it starts at that
  * position instead and can be extended in both directions. Pages loaded above the start hold a
  * multiple of `columns` items, so a grid with that many columns keeps its rows as they are.
+ *
+ * The server shuffles anew for every request, so pages of a random order would repeat some titles
+ * and leave others out. For that one the order is fetched once, as ids, and the pages follow it.
  */
 export function useInfiniteItems(query: Query, enabled = true, path = '/Items', start = 0, columns = 1) {
   const api = useApi();
   const { userId } = useSession();
+  const qc = useQueryClient();
+  const queryKey = [MEDIA, 'infinite', path, query, start, start ? columns : 1];
   return useInfiniteQuery({
-    queryKey: [MEDIA, 'infinite', path, query, start, start ? columns : 1],
-    queryFn: ({ pageParam, signal }) =>
-      api.get<ItemsResult>(
-        path,
-        { ...CARD_QUERY, userId, ...query, startIndex: pageParam.index, limit: pageParam.limit, enableTotalRecordCount: true },
-        signal,
-      ),
-    initialPageParam: { index: start, limit: PAGE_SIZE },
+    queryKey,
+    queryFn: async ({ pageParam, signal }): Promise<ItemsPage> => {
+      if (query.sortBy !== 'Random') {
+        return api.get<ItemsResult>(
+          path,
+          { ...CARD_QUERY, userId, ...query, startIndex: pageParam.index, limit: pageParam.limit, enableTotalRecordCount: true },
+          signal,
+        );
+      }
+      const { sortBy, sortOrder: _, ...which } = query;
+      // Loaded again (something was marked as watched, say), the list keeps the order it has.
+      const known = pageParam.order ?? qc.getQueryData<InfiniteData<ItemsPage>>(queryKey)?.pages[0]?.order;
+      const order =
+        known ??
+        (await api.get<ItemsResult>(path, { userId, ...which, sortBy, enableImages: false, enableUserData: false }, signal)).Items.map(
+          (i) => i.Id,
+        );
+      const ids = order.slice(pageParam.index, pageParam.index + pageParam.limit);
+      const Items = await itemsByIds(api, ids, { ...CARD_QUERY, userId, ...which }, signal);
+      return { Items, TotalRecordCount: order.length, StartIndex: pageParam.index, order };
+    },
+    initialPageParam: { index: start, limit: PAGE_SIZE } as { index: number; limit: number; order?: string[] },
     getNextPageParam: (last, _pages, param) => {
+      if (last.order) {
+        const next = param.index + param.limit;
+        return next < last.order.length ? { index: next, limit: PAGE_SIZE, order: last.order } : undefined;
+      }
       const next = param.index + last.Items.length;
       return next < last.TotalRecordCount && last.Items.length > 0 ? { index: next, limit: PAGE_SIZE } : undefined;
     },

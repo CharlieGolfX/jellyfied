@@ -154,6 +154,10 @@
       "devices": "Devices",
       "everyDeviceExceptThisOne": "Every device except this one will need to sign in again.",
       "everyDeviceThatHasSigned": "Every device that has signed in. Removing a device signs it out.",
+      "notSignedOut": {
+        "one": "{count} of {total} devices could not be signed out.",
+        "other": "{count} of {total} devices could not be signed out."
+      },
       "removeDevice": "Remove device",
       "removeDeviceTitle": "Remove device?",
       "signedOut": "Signed out",
@@ -317,6 +321,7 @@
       "refreshingMetadata": "Refreshing all metadata in {name}",
       "removeConfirm": "Remove {name} from Jellyfin? Your media files are not deleted, but watch history for this library will be lost.",
       "removeFolder": "Remove folder",
+      "removeFolderConfirm": "Remove {folder} from {name}? The files are not deleted, but what is in the folder disappears from Jellyfin.",
       "removeLabel": "Remove",
       "removeLibrary": "Remove library",
       "removeLocation": "Remove {loc}",
@@ -584,6 +589,7 @@
       "uninstallPlugin": "Uninstall plugin",
       "updatedRestart": "Plugin updated. Restart the server to apply."
     },
+    "saved": "{label} saved",
     "tasks": {
       "cancelled": "Cancelled",
       "description": "Maintenance jobs that Jellyfin runs on a schedule. You can also run them manually.",
@@ -640,6 +646,7 @@
       "profile": "Profile",
       "remoteBitrateLimitMbps": "Remote bitrate limit (Mbps)",
       "removePassword": "Remove password",
+      "removePasswordConfirm": "Remove the password of {name}? Anyone who can open the server can then sign in as this user.",
       "setPassword": "Set password",
       "tab": {
         "access": "Access",
@@ -732,6 +739,7 @@
     "cancel": "Cancel",
     "close": "Close",
     "collections": "Collections",
+    "confirm": "Confirm",
     "create": "Create",
     "delete": "Delete",
     "editMetadata": "Edit metadata",
@@ -909,6 +917,20 @@
       "replaceAllMetadata": "Replace all metadata",
       "resumeFrom": "Resume from {clock}"
     },
+    "credits": {
+      "castAndCrew": "Cast & Crew",
+      "director": {
+        "one": "Director",
+        "other": "Directors"
+      },
+      "genres": "Genres",
+      "network": "Network",
+      "studio": "Studio",
+      "writer": {
+        "one": "Writer",
+        "other": "Writers"
+      }
+    },
     "episodeList": {
       "missing": "Missing",
       "play": "Play {name}"
@@ -980,6 +1002,7 @@
       "posterSize": "Poster size"
     },
     "searchBox": {
+      "failed": "The search didn’t work. Try again.",
       "musicVideo": "Music video",
       "seeAllResultsFor": "See all results for “{debounced}”",
       "tvShow": "TV Show",
@@ -1142,10 +1165,12 @@
       "favorites": "Favorites",
       "goToLetter": "Go to titles that start with {l}",
       "goToSymbols": "Go to titles that start with a number or symbol",
+      "gridView": "Grid view",
       "hd": "HD",
       "inProgress": "In Progress",
       "jumpToLetter": "Jump to a letter",
       "layout": "Layout",
+      "listView": "List view",
       "sd": "SD",
       "watched": "Watched"
     }
@@ -1333,6 +1358,7 @@
       "lockHint": "Prevents library scans and metadata refreshes from changing it.",
       "lockThisItem": "Lock this item",
       "metadataSaved": "Metadata saved",
+      "onePerLine": "One per line.",
       "originalTitle": "Original title",
       "overview": "Overview",
       "parentalRating": "Parental rating",
@@ -1340,7 +1366,6 @@
       "rangeTen": "0 to 10",
       "releaseDate": "Release date",
       "seasonNumber": "Season number",
-      "separateWithCommas": "Separate with commas.",
       "sortTitle": "Sort title",
       "sortTitleHint": "Leave empty to sort by the title.",
       "studios": "Studios",
@@ -1369,6 +1394,7 @@
       "backdrop": "Backdrop",
       "banner": "Banner",
       "couldNotReadTheFile": "Could not read the file.",
+      "deleteConfirm": "Delete this image from the server? This cannot be undone.",
       "deleteImageTitle": "Delete image",
       "deleteKindImage": "Delete {kind} image",
       "downloadingImage": "Downloading image…",
@@ -1420,7 +1446,8 @@
         "Intro": "Intro",
         "Outro": "Credits",
         "Preview": "Preview",
-        "Recap": "Recap"
+        "Recap": "Recap",
+        "Unknown": "Unknown"
       }
     },
     "findSubtitles": {
@@ -1573,18 +1600,34 @@
     },
     "playbackError": "Playback error: {details}",
     "playbackInfo": {
+      "audioCopied": "audio copied",
+      "audioTo": "audio → {codec}",
+      "buffer": "Buffer",
+      "burnedIn": "burned in",
+      "channels": "{count} ch",
       "closePlaybackInfo": "Close playback info",
+      "container": "Container",
       "directPlay": "Direct play",
       "directStream": "Direct stream",
       "droppedFrames": "Dropped frames",
+      "droppedOf": "{dropped} of {total}",
+      "embedded": "embedded",
+      "externalFile": "external file",
+      "hardware": "hardware ({type})",
+      "inContainer": "in {container}",
+      "percentDone": "{percent}% done",
       "playbackInfo": "Playback info",
       "playerResolution": "Player resolution",
       "playMethod": "Play method",
+      "software": "software",
       "sourceAudio": "Source audio",
       "sourceVideo": "Source video",
+      "speed": "Speed",
       "transcode": "Transcode",
       "transcodeOutput": "Transcode output",
-      "transcodeReason": "Transcode reason"
+      "transcodeReason": "Transcode reason",
+      "videoCopied": "video copied",
+      "videoTo": "video → {codec}"
     },
     "remoteBar": {
       "deviceIsOffline": "Device is offline",
@@ -1611,6 +1654,7 @@
       "slowerFaster": "Slower / faster",
       "volume": "Volume"
     },
+    "songFailed": "“{name}” could not be played.",
     "subtitleDelay": "Subtitle delay {delay}",
     "subtitleStyle": {
       "cyan": "Cyan",
@@ -1650,6 +1694,7 @@
       "emptyHint": "Play a movie or episode to start watching together.",
       "everyoneOnTheServer": "Everyone on the server",
       "groupDeleted": "Group deleted",
+      "groupName": "{name}'s group",
       "inviteOnly": "Invite only",
       "inviteOnlyNote": "Only the people you pick see this group in Jellyfied and are asked to join. Other Jellyfin apps still list it.",
       "joinPlayback": "Join playback",

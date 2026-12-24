@@ -49,6 +49,7 @@ export default function LibrariesPage() {
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<VirtualFolderInfo | null>(null);
   const [deleting, setDeleting] = useState<VirtualFolderInfo | null>(null);
+  const [removingPath, setRemovingPath] = useState<{ lib: VirtualFolderInfo; path: string } | null>(null);
   const [pickerFor, setPickerFor] = useState<VirtualFolderInfo | null>(null);
 
   // Which libraries everyone's Your stats and year in review leave out (kept by the container).
@@ -125,6 +126,7 @@ export default function LibrariesPage() {
       api.delete('/Library/VirtualFolders/Paths', { name: lib.Name, path, refreshLibrary: true }),
     onSuccess: () => {
       toast.success(t('admin.libraries.folderRemoved'));
+      setRemovingPath(null);
       invalidate();
     },
     onError: (e) => toast.error(e),
@@ -226,8 +228,8 @@ export default function LibrariesPage() {
                       {loc}
                     </span>
                     <button
-                      onClick={() => removePath.mutate({ lib, path: loc })}
-                      className="rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:bg-white/10 hover:text-danger"
+                      onClick={() => setRemovingPath({ lib, path: loc })}
+                      className="rounded p-1 text-faint opacity-0 group-hover:opacity-100 hover:bg-white/10 hover:text-danger focus-visible:opacity-100 pointer-coarse:opacity-100"
                       aria-label={t('admin.libraries.removeLocation', { loc })}
                       title={t('admin.libraries.removeFolder')}
                     >
@@ -278,6 +280,23 @@ export default function LibrariesPage() {
         message={<>{tRich('admin.libraries.removeConfirm', { name: <strong className="text-fg">{deleting?.Name}</strong> })}</>}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting)}
+      />
+      <ConfirmDialog
+        open={removingPath !== null}
+        title={t('admin.libraries.removeFolder')}
+        danger
+        confirmLabel={t('admin.libraries.removeLabel')}
+        loading={removePath.isPending}
+        message={
+          <>
+            {tRich('admin.libraries.removeFolderConfirm', {
+              folder: <strong className="font-mono break-all text-fg">{removingPath?.path}</strong>,
+              name: <strong className="text-fg">{removingPath?.lib.Name}</strong>,
+            })}
+          </>
+        }
+        onClose={() => setRemovingPath(null)}
+        onConfirm={() => removingPath && removePath.mutate(removingPath)}
       />
     </AdminPage>
   );

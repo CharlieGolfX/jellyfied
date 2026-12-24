@@ -20,7 +20,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { backdropSrc, cardImage, imageSrc, type CardShape } from '@/api/images';
 import { useClearProgress, useDeleteItem, useLocalTrailers, useRefreshItem, useSetFavorite, useSetPlayed } from '@/api/queries';
 import type { BaseItemDto, BaseItemPerson } from '@/api/types';
@@ -175,11 +175,11 @@ export function CreditsList({ item }: { item: BaseItemDto }) {
         </Link>
       </span>
     ));
-  if (directors.length) rows.push([directors.length > 1 ? 'Directors' : 'Director', links(directors)]);
-  if (writers.length) rows.push([writers.length > 1 ? 'Writers' : 'Writer', links(writers)]);
-  if (item.Studios?.length) rows.push([item.Type === 'Series' ? 'Network' : 'Studio', links(item.Studios)]);
-  if (item.GenreItems?.length) rows.push(['Genres', links(item.GenreItems)]);
-  else if (item.Genres?.length) rows.push(['Genres', item.Genres.join(', ')]);
+  if (directors.length) rows.push([t('item.credits.director', { count: directors.length }), links(directors)]);
+  if (writers.length) rows.push([t('item.credits.writer', { count: writers.length }), links(writers)]);
+  if (item.Studios?.length) rows.push([item.Type === 'Series' ? t('item.credits.network') : t('item.credits.studio'), links(item.Studios)]);
+  if (item.GenreItems?.length) rows.push([t('item.credits.genres'), links(item.GenreItems)]);
+  else if (item.Genres?.length) rows.push([t('item.credits.genres'), item.Genres.join(', ')]);
   if (!rows.length) return null;
   return (
     <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-1.5 text-sm">
@@ -193,7 +193,7 @@ export function CreditsList({ item }: { item: BaseItemDto }) {
   );
 }
 
-export function CastHub({ people, title = 'Cast & Crew' }: { people?: BaseItemPerson[]; title?: string }) {
+export function CastHub({ people, title = t('item.credits.castAndCrew') }: { people?: BaseItemPerson[]; title?: string }) {
   if (!people?.length) return null;
   const ordered = [
     ...people.filter((p) => p.Type === 'Actor' || p.Type === 'GuestStar'),
@@ -222,6 +222,7 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
   const play = usePlay();
   const instantMix = useInstantMix();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const isAdmin = useIsAdmin();
   const setPlayed = useSetPlayed();
@@ -417,7 +418,10 @@ export function ActionBar({ item, playOptions, showShuffle, extraMenu = [] }: Ac
             onSuccess: () => {
               setConfirmDelete(false);
               toast.success(t('item.common.itemDeleted'));
-              navigate(-1);
+              // Back to where it was found; opened by its address, there is nothing of the app to go back to.
+              const place = (window.history.state as { idx?: number } | null)?.idx;
+              if (place === 0 || location.key === 'default') navigate('/', { replace: true });
+              else navigate(-1);
             },
             onError: (e) => toast.error(e),
           })

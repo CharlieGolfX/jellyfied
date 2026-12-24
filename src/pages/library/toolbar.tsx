@@ -86,16 +86,16 @@ export function ViewToggle() {
     <div className="flex rounded-md bg-white/5 p-0.5" role="group" aria-label={t('library.toolbar.layout')}>
       {(
         [
-          ['grid', 'Grid', <LayoutGrid size={15} key="g" />],
-          ['list', 'List', <List size={15} key="l" />],
+          ['grid', t('library.toolbar.gridView'), <LayoutGrid size={15} key="g" />],
+          ['list', t('library.toolbar.listView'), <List size={15} key="l" />],
         ] as const
       ).map(([value, label, icon]) => (
         <button
           key={value}
           onClick={() => setView(value)}
           aria-pressed={view === value}
-          aria-label={`${label} view`}
-          title={`${label} view`}
+          aria-label={label}
+          title={label}
           className={clsx(
             'flex h-7 w-8 items-center justify-center rounded',
             view === value ? 'bg-white/15 text-fg' : 'text-muted hover:text-fg',

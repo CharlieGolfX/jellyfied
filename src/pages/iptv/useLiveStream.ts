@@ -4,6 +4,7 @@ import { useApi } from '@/auth/AuthProvider';
 import { openRelay } from '@/iptv/api';
 import type { IptvChannel } from '@/iptv/playlist';
 import { hlsJsSupported } from '@/player/video/hlsSupport';
+import { mediaRecoveries } from '@/player/video/mediaRecoveries';
 
 export interface TrackOption {
   id: number;
@@ -51,7 +52,7 @@ export function useLiveStream(videoRef: RefObject<HTMLVideoElement | null>, chan
   const [started, setStarted] = useState(false);
   const [qualities, setQualities] = useState<TrackOption[]>([]);
   const [quality, setQualityState] = useState(-1);
-  const [playingLevel, setPlayingLevel] = useState(-1);
+  const [playingQuality, setPlayingQuality] = useState<string | null>(null);
   const [audioTracks, setAudioTracks] = useState<TrackOption[]>([]);
   const [audio, setAudioState] = useState(-1);
   const [subtitles, setSubtitles] = useState<TrackOption[]>([]);
@@ -88,22 +89,23 @@ export function useLiveStream(videoRef: RefObject<HTMLVideoElement | null>, chan
       hlsRef.current = hls;
       let opened = false;
       let networkRetries = 0;
-      let mediaRecoveries = 0;
+      const mayRecover = mediaRecoveries();
       let retryTimer = 0;
+      const labelOf = (id: number) => {
+        const l = hls.levels[id];
+        return l.height ? `${l.height}p` : l.bitrate ? `${Math.round(l.bitrate / 1000)} kbps` : l.name || `${id + 1}`;
+      };
       hls.on(Events.MANIFEST_PARSED, () => {
         opened = true;
         setQualities(
           hls.levels
-            .map((l, id) => ({
-              id,
-              label: l.height ? `${l.height}p` : l.bitrate ? `${Math.round(l.bitrate / 1000)} kbps` : l.name || `${id + 1}`,
-            }))
+            .map((_, id) => ({ id, label: labelOf(id) }))
             .filter((q, i, all) => all.findIndex((o) => o.label === q.label) === i)
             .toReversed(),
         );
         play();
       });
-      hls.on(Events.LEVEL_SWITCHED, (_e, data) => setPlayingLevel(data.level));
+      hls.on(Events.LEVEL_SWITCHED, (_e, data) => setPlayingQuality(hls.levels[data.level] ? labelOf(data.level) : null));
       hls.on(Events.AUDIO_TRACKS_UPDATED, () => {
         setAudioTracks(hls.audioTracks.map((a, id) => ({ id, label: a.name || a.lang || `${id + 1}` })));
         setAudioState(hls.audioTrack);
@@ -125,8 +127,7 @@ export function useLiveStream(videoRef: RefObject<HTMLVideoElement | null>, chan
           retryTimer = window.setTimeout(() => current && hls.startLoad(), 1000 * networkRetries);
           return;
         }
-        if (data.type === ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
-          mediaRecoveries++;
+        if (data.type === ErrorTypes.MEDIA_ERROR && mayRecover()) {
           return hls.recoverMediaError();
         }
         hls.destroy();
@@ -203,7 +204,7 @@ export function useLiveStream(videoRef: RefObject<HTMLVideoElement | null>, chan
     reason: insecure ? 'insecure' : failed ? 'unavailable' : null,
     qualities,
     quality,
-    playingQuality: qualities.find((q) => q.id === playingLevel)?.label ?? null,
+    playingQuality,
     setQuality,
     audioTracks,
     audio,

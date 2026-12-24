@@ -92,6 +92,31 @@ describe('the IPTV page', () => {
     page.unmount();
   });
 
+  it('reads another guide right away when its address is changed', async () => {
+    const read: string[] = [];
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage?: (e: { data: object }) => void;
+        postMessage({ url }: { url: string }) {
+          read.push(url.split('/').at(-1)!);
+          queueMicrotask(() => this.onmessage?.({ data: { guide: new Map() } }));
+        }
+        terminate() {}
+      },
+    );
+    const page = await renderPage(<IptvPage />, { path: '/iptv', server, respond });
+    expect(read.toSorted()).toEqual(['one', 'two']);
+    settings = {
+      ...settings,
+      sources: settings.sources.map((s) => (s.id === 'two' ? { ...s, guideUrl: 'https://guide.example/x.xml' } : s)),
+    };
+    await act(async () => void (await page.client.invalidateQueries({ queryKey: ['iptv', 'settings'] })));
+    await page.settle();
+    expect(read.slice(2)).toEqual(['two']);
+    page.unmount();
+  });
+
   it('keeps the other channels when a source fails, and says which one did', async () => {
     settings.sources.push(source('gone', 'Broken'));
     const page = await renderPage(<IptvPage />, { path: '/iptv', server, respond });

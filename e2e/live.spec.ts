@@ -701,8 +701,8 @@ test.describe('playback on a real server', () => {
   });
 
   test('preferences are stored with the account on the server', async ({ page }) => {
-    const stored = () =>
-      page.evaluate(async () => {
+    const stored = (key = 'jellyfied.seekSteps') =>
+      page.evaluate(async (name) => {
         const session = JSON.parse(localStorage.getItem('jellyfied.session')!) as {
           serverUrl: string;
           accessToken: string;
@@ -713,8 +713,8 @@ test.describe('playback on a real server', () => {
             Authorization: `MediaBrowser Client="Jellyfied e2e", Device="e2e", DeviceId="e2e", Version="1", Token="${session.accessToken}"`,
           },
         });
-        return ((await res.json()) as { CustomPrefs?: Record<string, string> }).CustomPrefs?.['jellyfied.seekSteps'] ?? null;
-      });
+        return ((await res.json()) as { CustomPrefs?: Record<string, string> }).CustomPrefs?.[name] ?? null;
+      }, key);
 
     await page.goto('/settings');
     await page.getByLabel('Skip forward').selectOption('60');
@@ -730,5 +730,27 @@ test.describe('playback on a real server', () => {
     await expect(page.getByLabel('Skip forward')).toHaveValue('90');
     await page.getByLabel('Skip forward').selectOption('30');
     await expect.poll(async () => JSON.parse((await stored()) ?? '{}').forward, { timeout: 15_000 }).toBe(30);
+
+    // One that is changed right before the page is closed is sent the next time.
+    await page.getByLabel('Skip forward').selectOption('60');
+    await page.reload();
+    await expect.poll(async () => JSON.parse((await stored()) ?? '{}').forward, { timeout: 15_000 }).toBe(60);
+    await expect(page.getByLabel('Skip forward')).toHaveValue('60');
+    await page.getByLabel('Skip forward').selectOption('30');
+    await expect.poll(async () => JSON.parse((await stored()) ?? '{}').forward, { timeout: 15_000 }).toBe(30);
+
+    // One that is set back to its default is removed, also in a browser that still has the old value.
+    const normalization = 'jellyfied.normalization';
+    await page.getByLabel('Music volume normalization').selectOption('album');
+    await expect.poll(() => stored(normalization), { timeout: 15_000 }).toBe('album');
+    await page.getByLabel('Music volume normalization').selectOption('track');
+    await expect.poll(() => stored(normalization), { timeout: 15_000 }).toBeNull();
+    await page.evaluate((key) => localStorage.setItem(key, 'album'), normalization);
+    await page.reload();
+    await expect(page.getByLabel('Music volume normalization')).toHaveValue('track');
+    expect(await page.evaluate((key) => localStorage.getItem(key), normalization)).toBeNull();
+    // Longer than it takes to send something up.
+    await page.waitForTimeout(3000);
+    expect(await stored(normalization)).toBeNull();
   });
 });

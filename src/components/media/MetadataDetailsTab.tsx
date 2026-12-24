@@ -13,16 +13,17 @@ import { t } from '@/i18n';
 // Details
 // ---------------------------------------------------------------------------
 
+/** Lists are edited with a name per line: a comma can be part of a name ("Earth, Wind & Fire"). */
 const toList = (value: string) =>
   value
-    .split(/[,\n]/)
+    .split('\n')
     .map((v) => v.trim())
     .filter(Boolean);
 const fromNames = (list?: { Name?: string | null }[] | null) =>
   (list ?? [])
     .map((x) => x.Name ?? '')
     .filter(Boolean)
-    .join(', ');
+    .join('\n');
 export const toNumber = (value: string): number | null => {
   if (value.trim() === '') return null;
   const n = Number(value.replace(',', '.'));
@@ -56,8 +57,8 @@ export function DetailsTab({ item, onSaved }: { item: BaseItemDto & Record<strin
     CommunityRating: item.CommunityRating != null ? String(item.CommunityRating) : '',
     CriticRating: item.CriticRating != null ? String(item.CriticRating) : '',
     OfficialRating: item.OfficialRating ?? '',
-    Genres: (item.Genres ?? []).join(', '),
-    Tags: (item.Tags ?? []).join(', '),
+    Genres: (item.Genres ?? []).join('\n'),
+    Tags: (item.Tags ?? []).join('\n'),
     Studios: fromNames(item.Studios),
     IndexNumber: item.IndexNumber != null ? String(item.IndexNumber) : '',
     ParentIndexNumber: item.ParentIndexNumber != null ? String(item.ParentIndexNumber) : '',
@@ -210,29 +211,25 @@ export function DetailsTab({ item, onSaved }: { item: BaseItemDto & Record<strin
             ))}
           </Select>
         </Field>
-        <Field label={t('media.metadataDetailsTab.studios')} hint={t('media.metadataDetailsTab.separateWithCommas')}>
-          <Input {...text('Studios')} />
+        <Field label={t('media.metadataDetailsTab.studios')} hint={t('media.metadataDetailsTab.onePerLine')}>
+          <TextArea {...text('Studios')} rows={3} />
         </Field>
-        <Field
-          label={t('media.metadataDetailsTab.genres')}
-          hint={t('media.metadataDetailsTab.separateWithCommas')}
-          className="sm:col-span-2"
-        >
-          <Input {...text('Genres')} />
+        <Field label={t('media.metadataDetailsTab.genres')} hint={t('media.metadataDetailsTab.onePerLine')} className="sm:col-span-2">
+          <TextArea {...text('Genres')} rows={3} />
         </Field>
-        <Field label={t('media.metadataDetailsTab.tags')} hint={t('media.metadataDetailsTab.separateWithCommas')} className="sm:col-span-2">
-          <Input {...text('Tags')} />
+        <Field label={t('media.metadataDetailsTab.tags')} hint={t('media.metadataDetailsTab.onePerLine')} className="sm:col-span-2">
+          <TextArea {...text('Tags')} rows={3} />
         </Field>
         {isMusic && (
           <>
             <Field label={t('media.metadataDetailsTab.album')}>
               <Input {...text('Album')} />
             </Field>
-            <Field label={t('media.metadataDetailsTab.albumArtists')} hint={t('media.metadataDetailsTab.separateWithCommas')}>
-              <Input {...text('AlbumArtists')} />
+            <Field label={t('media.metadataDetailsTab.albumArtists')} hint={t('media.metadataDetailsTab.onePerLine')}>
+              <TextArea {...text('AlbumArtists')} rows={3} />
             </Field>
-            <Field label={t('common.artists')} hint={t('media.metadataDetailsTab.separateWithCommas')} className="sm:col-span-2">
-              <Input {...text('Artists')} />
+            <Field label={t('common.artists')} hint={t('media.metadataDetailsTab.onePerLine')} className="sm:col-span-2">
+              <TextArea {...text('Artists')} rows={3} />
             </Field>
           </>
         )}

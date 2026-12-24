@@ -154,6 +154,10 @@
       "devices": "Dispositivos",
       "everyDeviceExceptThisOne": "Todos los dispositivos, salvo este, tendrán que volver a iniciar sesión.",
       "everyDeviceThatHasSigned": "Todos los dispositivos que han iniciado sesión. Quitar un dispositivo cierra su sesión.",
+      "notSignedOut": {
+        "one": "No se ha podido cerrar la sesión en {count} de {total} dispositivos.",
+        "other": "No se ha podido cerrar la sesión en {count} de {total} dispositivos."
+      },
       "removeDevice": "Quitar dispositivo",
       "removeDeviceTitle": "¿Quitar el dispositivo?",
       "signedOut": "Sesión cerrada",
@@ -317,6 +321,7 @@
       "refreshingMetadata": "Actualizando todos los metadatos de {name}",
       "removeConfirm": "¿Quitar {name} de Jellyfin? Tus archivos multimedia no se borran, pero se perderá el historial de reproducción de esta biblioteca.",
       "removeFolder": "Quitar carpeta",
+      "removeFolderConfirm": "¿Quitar {folder} de {name}? Los archivos no se borran, pero lo que hay en la carpeta desaparece de Jellyfin.",
       "removeLabel": "Quitar",
       "removeLibrary": "Quitar biblioteca",
       "removeLocation": "Quitar {loc}",
@@ -584,6 +589,7 @@
       "uninstallPlugin": "Desinstalar complemento",
       "updatedRestart": "Complemento actualizado. Reinicia el servidor para aplicarlo."
     },
+    "saved": "Se ha guardado: {label}",
     "tasks": {
       "cancelled": "Cancelada",
       "description": "Tareas de mantenimiento que Jellyfin ejecuta de forma programada. También puedes ejecutarlas a mano.",
@@ -640,6 +646,7 @@
       "profile": "Perfil",
       "remoteBitrateLimitMbps": "Límite de tasa de bits remota (Mbps)",
       "removePassword": "Quitar contraseña",
+      "removePasswordConfirm": "¿Quitar la contraseña de {name}? Cualquiera que pueda abrir el servidor podrá iniciar sesión como este usuario.",
       "setPassword": "Establecer contraseña",
       "tab": {
         "access": "Acceso",
@@ -732,6 +739,7 @@
     "cancel": "Cancelar",
     "close": "Cerrar",
     "collections": "Colecciones",
+    "confirm": "Confirmar",
     "create": "Crear",
     "delete": "Eliminar",
     "editMetadata": "Editar metadatos",
@@ -910,6 +918,20 @@
       "replaceAllMetadata": "Reemplazar todos los metadatos",
       "resumeFrom": "Reanudar desde {clock}"
     },
+    "credits": {
+      "castAndCrew": "Reparto y equipo",
+      "director": {
+        "one": "Director",
+        "other": "Directores"
+      },
+      "genres": "Géneros",
+      "network": "Cadena",
+      "studio": "Estudio",
+      "writer": {
+        "one": "Guionista",
+        "other": "Guionistas"
+      }
+    },
     "episodeList": {
       "missing": "Falta",
       "play": "Reproducir {name}"
@@ -981,6 +1003,7 @@
       "posterSize": "Tamaño de los pósteres"
     },
     "searchBox": {
+      "failed": "La búsqueda no ha funcionado. Vuelve a intentarlo.",
       "musicVideo": "Vídeo musical",
       "seeAllResultsFor": "Ver todos los resultados de «{debounced}»",
       "tvShow": "Serie",
@@ -1143,10 +1166,12 @@
       "favorites": "Favoritos",
       "goToLetter": "Ir a los títulos que empiezan por {l}",
       "goToSymbols": "Ir a los títulos que empiezan por un número o un símbolo",
+      "gridView": "Vista de cuadrícula",
       "hd": "HD",
       "inProgress": "En curso",
       "jumpToLetter": "Saltar a una letra",
       "layout": "Diseño",
+      "listView": "Vista de lista",
       "sd": "SD",
       "watched": "Visto"
     }
@@ -1334,6 +1359,7 @@
       "lockHint": "Impide que los análisis de la biblioteca y las actualizaciones de metadatos lo cambien.",
       "lockThisItem": "Bloquear este elemento",
       "metadataSaved": "Metadatos guardados",
+      "onePerLine": "Uno por línea.",
       "originalTitle": "Título original",
       "overview": "Sinopsis",
       "parentalRating": "Clasificación por edades",
@@ -1341,7 +1367,6 @@
       "rangeTen": "De 0 a 10",
       "releaseDate": "Fecha de estreno",
       "seasonNumber": "Número de temporada",
-      "separateWithCommas": "Separa con comas.",
       "sortTitle": "Título para ordenar",
       "sortTitleHint": "Déjalo vacío para ordenar por el título.",
       "studios": "Estudios",
@@ -1370,6 +1395,7 @@
       "backdrop": "Fondo",
       "banner": "Banner",
       "couldNotReadTheFile": "No se ha podido leer el archivo.",
+      "deleteConfirm": "¿Eliminar esta imagen del servidor? No se puede deshacer.",
       "deleteImageTitle": "Eliminar imagen",
       "deleteKindImage": "Eliminar la imagen de {kind}",
       "downloadingImage": "Descargando la imagen…",
@@ -1421,7 +1447,8 @@
         "Intro": "Intro",
         "Outro": "Créditos",
         "Preview": "Avance",
-        "Recap": "Resumen"
+        "Recap": "Resumen",
+        "Unknown": "Desconocido"
       }
     },
     "findSubtitles": {
@@ -1574,18 +1601,34 @@
     },
     "playbackError": "Error de reproducción: {details}",
     "playbackInfo": {
+      "audioCopied": "audio copiado",
+      "audioTo": "audio → {codec}",
+      "buffer": "Búfer",
+      "burnedIn": "incrustados en la imagen",
+      "channels": "{count} canales",
       "closePlaybackInfo": "Cerrar la información de reproducción",
+      "container": "Contenedor",
       "directPlay": "Reproducción directa",
       "directStream": "Transmisión directa",
       "droppedFrames": "Fotogramas perdidos",
+      "droppedOf": "{dropped} de {total}",
+      "embedded": "integrados",
+      "externalFile": "archivo externo",
+      "hardware": "hardware ({type})",
+      "inContainer": "en {container}",
+      "percentDone": "{percent} % completado",
       "playbackInfo": "Información de reproducción",
       "playerResolution": "Resolución del reproductor",
       "playMethod": "Método de reproducción",
+      "software": "software",
       "sourceAudio": "Audio de origen",
       "sourceVideo": "Vídeo de origen",
+      "speed": "Velocidad",
       "transcode": "Transcodificación",
       "transcodeOutput": "Salida de la transcodificación",
-      "transcodeReason": "Motivo de la transcodificación"
+      "transcodeReason": "Motivo de la transcodificación",
+      "videoCopied": "vídeo copiado",
+      "videoTo": "vídeo → {codec}"
     },
     "remoteBar": {
       "deviceIsOffline": "El dispositivo está desconectado",
@@ -1612,6 +1655,7 @@
       "slowerFaster": "Más lento / más rápido",
       "volume": "Volumen"
     },
+    "songFailed": "No se ha podido reproducir «{name}».",
     "subtitleDelay": "Retardo de subtítulos {delay}",
     "subtitleStyle": {
       "cyan": "Cian",
@@ -1651,6 +1695,7 @@
       "emptyHint": "Reproduce una película o un episodio para empezar a ver juntos.",
       "everyoneOnTheServer": "Todos en el servidor",
       "groupDeleted": "Grupo eliminado",
+      "groupName": "Grupo de {name}",
       "inviteOnly": "Solo con invitación",
       "inviteOnlyNote": "Solo las personas que elijas ven este grupo en Jellyfied y reciben la invitación. Otras aplicaciones de Jellyfin siguen mostrándolo.",
       "joinPlayback": "Unirse a la reproducción",

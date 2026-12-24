@@ -1,6 +1,6 @@
 # Development
 
-Requires Node.js 22.22+ (24 recommended).
+Requires Node.js 22.23.4+, 24.22.1+ (recommended) or 26.12.1+.
 
 ```bash
 npm install

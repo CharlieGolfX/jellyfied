@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { generateId } from '@/api/device';
-import type { BaseItemDto, ItemsResult, UserDto } from '@/api/types';
+import { itemsByIds } from '@/api/ids';
+import type { UserDto } from '@/api/types';
 import { useApi, useAuth, useCurrentUser, useSession } from '@/auth/AuthProvider';
 import { Avatar } from '@/components/layout/UserMenu';
 import { ConfirmDialog } from '@/components/ui/Modal';
@@ -12,7 +13,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useSocket } from '@/realtime/RealtimeProvider';
 import { getActiveVideo } from './activePlayer';
-import { useAudioPlayer } from './AudioPlayerProvider';
+import { useAudioPlayer, type GroupSong } from './AudioPlayerProvider';
 import { SyncPlayManager, type SyncPlaySnapshot } from './syncplay';
 import { canSeeGroup } from './syncplayInviteList';
 import { setPickerOpen, usePicker, usePickerAction } from './syncplayPickerApi';
@@ -54,30 +55,37 @@ export function SyncPlayProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!api || !socket) return;
     const m = new SyncPlayManager(api, socket);
-    /** The group's queue as items, in its order. */
-    const itemsOf = async (ids: string[]): Promise<BaseItemDto[]> => {
+    /** The group's queue as items, each with its place in it: something the user can't see is left out. */
+    const itemsOf = async (ids: string[]): Promise<GroupSong[]> => {
       try {
-        const found = (await api.get<ItemsResult>('/Items', { userId: api.userId, ids: ids.join(','), enableImages: true })).Items;
-        return ids.map((id) => found.find((i) => i.Id === id)).filter((i): i is BaseItemDto => Boolean(i));
+        const found = new Map((await itemsByIds(api, [...new Set(ids)], { userId: api.userId, enableImages: true })).map((i) => [i.Id, i]));
+        return ids.flatMap((id, entry) => {
+          const item = found.get(id);
+          return item ? [{ item, entry }] : [];
+        });
       } catch {
         return [];
       }
     };
+    const songsOf = (items: GroupSong[]) => items.filter((i) => i.item.MediaType === 'Audio');
+    /** The latest change of the queue: the answer to an earlier one can arrive after it. */
+    let latest = 0;
     m.onOpen = async (req) => {
       // Music plays along in the music player, everything else in the video player (which finds
       // out for itself when the lookup fails).
       const items = await itemsOf(req.queue);
-      const playing = items.find((i) => i.Id === req.itemId);
-      if (playing?.MediaType === 'Audio') {
+      const playing = items.find((i) => i.entry === req.index);
+      if (playing?.item.MediaType === 'Audio') {
         getActiveVideo()?.stop();
-        const tracks = items.filter((i) => i.MediaType === 'Audio');
-        ctx.current.audio.playForGroup(m, tracks, Math.max(0, tracks.indexOf(playing)), req.startPositionTicks, req.playlistItemId);
+        const songs = songsOf(items);
+        ctx.current.audio.playForGroup(m, songs, songs.indexOf(playing), req.startPositionTicks, req.playlistItemId);
         return;
       }
       ctx.current.audio.leaveGroup();
       const state: VideoPlayerState = {
         token: generateId(),
         queue: req.queue.length > 1 ? req.queue : undefined,
+        queueIndex: req.index,
         startPositionTicks: req.startPositionTicks,
         syncPlaylistItemId: req.playlistItemId,
       };
@@ -86,8 +94,9 @@ export function SyncPlayProvider({ children }: { children: ReactNode }) {
     };
     m.onQueue = async (state) => {
       if (!ctx.current.audio.inGroup) return;
-      const items = (await itemsOf(state.queue)).filter((i) => i.MediaType === 'Audio');
-      ctx.current.audio.updateGroupQueue(items, state);
+      const turn = ++latest;
+      const songs = songsOf(await itemsOf(state.queue));
+      if (turn === latest) ctx.current.audio.updateGroupQueue(songs, state);
     };
     m.onStop = () => {
       getActiveVideo()?.stop();
@@ -421,7 +430,7 @@ export function SyncPlayButton() {
                     onCancel={() => setCreating(false)}
                     onCreate={(userIds) =>
                       void run(async () => {
-                        const name = `${user?.Name ?? session.userName}'s group`;
+                        const name = t('player.syncPlayProvider.groupName', { name: user?.Name ?? session.userName });
                         await manager.createGroup(name, userIds ? { creatorId: session.userId, userIds } : undefined);
                         setCreating(false);
                       })

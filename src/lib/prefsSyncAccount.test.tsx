@@ -10,6 +10,7 @@ const auth = vi.hoisted(() => ({ api: {} as Record<string, unknown>, userId: 'u1
 vi.mock('@/auth/AuthProvider', () => ({ useApi: () => auth.api, useSession: () => ({ userId: auth.userId }) }));
 
 const THEME = 'jellyfied.theme';
+const LANGUAGE = 'jellyfied.language';
 let root: Root;
 let account: Record<string, string | null>;
 let get: ReturnType<typeof vi.fn>;
@@ -20,6 +21,11 @@ const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeA
 /** The user chooses a value. */
 const choose = (key: string, value: string) => {
   localStorage.setItem(key, value);
+  prefChanged(key);
+};
+/** The user goes back to the default. */
+const remove = (key: string) => {
+  localStorage.removeItem(key);
   prefChanged(key);
 };
 const show = (state: 'visible' | 'hidden') => {
@@ -83,12 +89,11 @@ describe('preferences kept with the account', () => {
   });
 
   it('are removed there when they are removed here', async () => {
-    account = { [THEME]: 'x', 'jellyfied.language': 'nb' };
+    account = { [THEME]: 'x', [LANGUAGE]: 'nb' };
     await render();
-    localStorage.removeItem('jellyfied.language');
-    prefChanged('jellyfied.language');
+    remove(LANGUAGE);
     await pass(1500);
-    expect(account).toEqual({ [THEME]: 'x' });
+    expect(account).toEqual({ [THEME]: 'x', 'jellyfied.removed': JSON.stringify([LANGUAGE]) });
   });
 
   it('are sent straight away before the page is reloaded', async () => {
@@ -193,4 +198,249 @@ describe('preferences kept with the account', () => {
     forgetLocalPrefs('u1');
     expect(localStorage.getItem('jellyfied.prefsOf.u1')).toBeNull();
   });
+});
+
+describe('several devices', () => {
+  it('a change here does not undo what another device changed since', async () => {
+    account = { [THEME]: 'old', 'jellyfied.seekSteps': 'old' };
+    await render();
+    // Another device picks other skip steps; this one, still open, only changes its theme.
+    account = { ...account, 'jellyfied.seekSteps': 'from-the-phone' };
+    choose(THEME, 'new');
+    await pass(2000);
+    expect(account).toEqual({ [THEME]: 'new', 'jellyfied.seekSteps': 'from-the-phone' });
+  });
+
+  /** Goes on in another browser of the same user, which has these values stored. */
+  const switchDevice = async (values: Record<string, string>) => {
+    await act(async () => root.unmount());
+    localStorage.clear();
+    for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
+    root = createRoot(document.createElement('div'));
+    await render();
+  };
+
+  it('what was removed on one does not come back from another that still has it', async () => {
+    account = { [THEME]: 'x', [LANGUAGE]: 'nb' };
+    await render();
+    remove(LANGUAGE);
+    await pass(1500);
+
+    const told = vi.fn();
+    const off = onPrefPulled(LANGUAGE, told);
+    await switchDevice({ [THEME]: 'x', [LANGUAGE]: 'nb' });
+    expect(localStorage.getItem(LANGUAGE)).toBeNull();
+    expect(told).toHaveBeenCalledOnce();
+    off();
+    // Nor along with a later change there.
+    choose(THEME, 'y');
+    await pass(1500);
+    expect(account[THEME]).toBe('y');
+    expect(account).not.toHaveProperty([LANGUAGE]);
+    await switchDevice({ [LANGUAGE]: 'nb' });
+    expect(localStorage.getItem(LANGUAGE)).toBeNull();
+  });
+
+  it('what was removed can be chosen again, and reaches the others', async () => {
+    account = { [LANGUAGE]: 'nb' };
+    await render();
+    remove(LANGUAGE);
+    await pass(1500);
+    choose(LANGUAGE, 'es-ES');
+    await pass(1500);
+    expect(account).toEqual({ [LANGUAGE]: 'es-ES' });
+    await switchDevice({ [LANGUAGE]: 'nb' });
+    expect(localStorage.getItem(LANGUAGE)).toBe('es-ES');
+  });
+
+  it('a choice made here just now stays when the preference was removed elsewhere before it', async () => {
+    account = { [LANGUAGE]: 'nb' };
+    await render();
+    account = { 'jellyfied.removed': JSON.stringify([LANGUAGE]) };
+    choose(LANGUAGE, 'es-ES');
+    await pass(1500);
+    expect(localStorage.getItem(LANGUAGE)).toBe('es-ES');
+    expect(account).toEqual({ [LANGUAGE]: 'es-ES' });
+  });
+
+  it('what was removed on several is remembered together', async () => {
+    account = { [LANGUAGE]: 'nb', 'jellyfied.normalization': 'off' };
+    await render();
+    remove(LANGUAGE);
+    await pass(1500);
+    await switchDevice({ 'jellyfied.normalization': 'off' });
+    remove('jellyfied.normalization');
+    await pass(1500);
+    await switchDevice({ [LANGUAGE]: 'nb', 'jellyfied.normalization': 'off' });
+    await pass(1500);
+    expect(localStorage.getItem(LANGUAGE)).toBeNull();
+    expect(localStorage.getItem('jellyfied.normalization')).toBeNull();
+    expect(account).not.toHaveProperty([LANGUAGE]);
+    expect(account).not.toHaveProperty(['jellyfied.normalization']);
+  });
+});
+
+describe('changes that were not sent before the app was closed', () => {
+  /** Closes the app and opens it again in the same browser, a moment or a week later. */
+  const close = () => act(async () => root.unmount());
+  const open = async () => {
+    root = createRoot(document.createElement('div'));
+    await render();
+    await pass(1500);
+  };
+
+  it('are kept and sent the next time', async () => {
+    account = { [THEME]: 'old', [LANGUAGE]: 'nb' };
+    await render();
+    choose(THEME, 'new');
+    remove(LANGUAGE);
+    await close();
+    await pass(5000);
+    expect(account).toEqual({ [THEME]: 'old', [LANGUAGE]: 'nb' });
+    await open();
+    expect(localStorage.getItem(THEME)).toBe('new');
+    expect(localStorage.getItem(LANGUAGE)).toBeNull();
+    expect(account).toEqual({ [THEME]: 'new', 'jellyfied.removed': JSON.stringify([LANGUAGE]) });
+  });
+
+  it('are kept when they were made offline', async () => {
+    account = { [THEME]: 'old' };
+    localStorage.setItem(THEME, 'old');
+    get.mockRejectedValue(new Error('offline'));
+    await render();
+    choose(THEME, 'one');
+    await pass(1500);
+    choose(THEME, 'two');
+    await pass(1500);
+    await close();
+    get.mockImplementation(async () => ({ CustomPrefs: { ...account } }));
+    await open();
+    expect(localStorage.getItem(THEME)).toBe('two');
+    expect(account).toEqual({ [THEME]: 'two' });
+  });
+
+  it('make way for what another device changed since', async () => {
+    account = { [THEME]: 'old', [LANGUAGE]: 'nb' };
+    await render();
+    choose(THEME, 'new');
+    choose(LANGUAGE, 'es-ES');
+    await close();
+    account = { [THEME]: 'from-the-phone', 'jellyfied.removed': JSON.stringify([LANGUAGE]) };
+    await open();
+    expect(localStorage.getItem(THEME)).toBe('from-the-phone');
+    expect(localStorage.getItem(LANGUAGE)).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('include a second choice made while the first was on its way', async () => {
+    account = { [THEME]: 'old' };
+    await render();
+    let stored = () => {};
+    post.mockImplementationOnce((_path: string, dto: { CustomPrefs: Record<string, string> }) => {
+      account = dto.CustomPrefs;
+      return new Promise<void>((resolve) => (stored = resolve));
+    });
+    choose(THEME, 'one');
+    await pass(1500);
+    choose(THEME, 'two');
+    await act(async () => stored());
+    await close();
+    expect(account).toEqual({ [THEME]: 'one' });
+    await open();
+    expect(account).toEqual({ [THEME]: 'two' });
+  });
+
+  it('are not sent again once they have been', async () => {
+    await render();
+    choose(THEME, 'mine');
+    await pass(1500);
+    await close();
+    account = {};
+    localStorage.removeItem(THEME);
+    post.mockClear();
+    await open();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('wait for their own user when someone else signs in', async () => {
+    const accounts: Record<string, Record<string, string | null>> = { u1: { [THEME]: 'old' }, u2: { [THEME]: 'of-u2' } };
+    get.mockImplementation(async (_path: string, query: { userId: string }) => ({ CustomPrefs: { ...accounts[query.userId] } }));
+    post.mockImplementation(async (_path: string, dto: { CustomPrefs: Record<string, string> }, query: { userId: string }) => {
+      accounts[query.userId] = dto.CustomPrefs;
+    });
+    await render();
+    choose(THEME, 'of-u1');
+    auth.userId = 'u2';
+    await render();
+    await pass(1500);
+    expect(accounts).toEqual({ u1: { [THEME]: 'old' }, u2: { [THEME]: 'of-u2' } });
+    expect(localStorage.getItem(THEME)).toBe('of-u2');
+    auth.userId = 'u1';
+    await render();
+    await pass(1500);
+    expect(accounts).toEqual({ u1: { [THEME]: 'of-u1' }, u2: { [THEME]: 'of-u2' } });
+  });
+
+  it('are still marked for their user when the answer comes after someone else signed in', async () => {
+    const accounts: Record<string, Record<string, string | null>> = { u1: {}, u2: { [THEME]: 'old-u2' } };
+    get.mockImplementation(async (_path: string, query: { userId: string }) => ({ CustomPrefs: { ...accounts[query.userId] } }));
+    let stored = () => {};
+    post.mockImplementationOnce(() => new Promise<void>((resolve) => (stored = resolve)));
+    await render();
+    choose(THEME, 'same');
+    await pass(1500);
+    auth.userId = 'u2';
+    await render();
+    // The second user happens to choose the same, and closes the app at once.
+    choose(THEME, 'same');
+    await act(async () => stored());
+    await close();
+    post.mockImplementation(async (_path: string, dto: { CustomPrefs: Record<string, string> }, query: { userId: string }) => {
+      accounts[query.userId] = dto.CustomPrefs;
+    });
+    await open();
+    expect(accounts.u2).toEqual({ [THEME]: 'same' });
+  });
+
+  it('are forgotten when syncing is turned off', async () => {
+    account = { [THEME]: 'old' };
+    await render();
+    choose(THEME, 'new');
+    await act(async () => setPrefsSyncEnabled(false));
+    await act(async () => setPrefsSyncEnabled(true));
+    await pass(1500);
+    expect(localStorage.getItem(THEME)).toBe('old');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('are forgotten too when one was still on its way as syncing was turned off', async () => {
+    account = { [THEME]: 'old' };
+    await render();
+    let stored = () => {};
+    post.mockImplementationOnce((_path: string, dto: { CustomPrefs: Record<string, string> }) => {
+      account = dto.CustomPrefs;
+      return new Promise<void>((resolve) => (stored = resolve));
+    });
+    choose(THEME, 'one');
+    await pass(1500);
+    choose(THEME, 'two');
+    await act(async () => setPrefsSyncEnabled(false));
+    await act(async () => stored());
+    await act(async () => setPrefsSyncEnabled(true));
+    await pass(1500);
+    expect(localStorage.getItem(THEME)).toBe('one');
+    expect(account).toEqual({ [THEME]: 'one' });
+  });
+
+  it.each(['{broken', 'null', '["jellyfied.theme"]', '{"jellyfied.theme":1}', '{"other":"x"}'])(
+    'are none when the list reads %s',
+    async (list) => {
+      account = { [THEME]: 'from-account' };
+      localStorage.setItem('jellyfied.prefsUnsent', list);
+      localStorage.setItem(THEME, 'local');
+      await open();
+      expect(localStorage.getItem(THEME)).toBe('from-account');
+      expect(post).not.toHaveBeenCalled();
+    },
+  );
 });

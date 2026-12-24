@@ -65,7 +65,9 @@ export function parsePlaylist(text: string, sourceId: string): IptvChannel[] {
     else if (/^#EXTVLCOPT:http-(user-agent|referr?er)=/i.test(line)) options = true;
     else if (!line.startsWith('#')) {
       if (info !== null && /^https?:\/\//i.test(line) && !UNPLAYABLE.test(line.split(/[?#]/)[0])) {
-        channels.push(describe(line, info, group, options, sourceId));
+        const host = hostOf(line);
+        // An address that isn't one can't be played, and must not take the rest of the list with it.
+        if (host !== null) channels.push(describe(line, host, info, group, options, sourceId));
       }
       info = null;
     }
@@ -73,7 +75,15 @@ export function parsePlaylist(text: string, sourceId: string): IptvChannel[] {
   return channels;
 }
 
-function describe(url: string, info: string, group: string, options: boolean, sourceId: string): IptvChannel {
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function describe(url: string, host: string, info: string, group: string, options: boolean, sourceId: string): IptvChannel {
   const attrs: Record<string, string> = {};
   for (const [, key, value] of info.matchAll(/([\w-]+)="([^"]*)"/g)) attrs[key.toLowerCase()] = value;
   // The name comes after the first comma behind the attributes, which can have commas themselves.
@@ -90,7 +100,7 @@ function describe(url: string, info: string, group: string, options: boolean, so
     id: channelId(url),
     sourceId,
     url,
-    name: name || attrs['tvg-name'] || new URL(url).hostname,
+    name: name || attrs['tvg-name'] || host,
     logo: /^https?:\/\//i.test(attrs['tvg-logo'] ?? '') ? attrs['tvg-logo'] : undefined,
     guideId: guideId || undefined,
     country: countryOf(attrs['tvg-country'], guideId),
@@ -101,7 +111,7 @@ function describe(url: string, info: string, group: string, options: boolean, so
     quality,
     geoBlocked: /\[Geo-blocked\]/i.test(full),
     notAlways: /\[Not 24\/7\]/i.test(full),
-    needsHeaders: options || Boolean(attrs['http-user-agent'] || attrs['http-referrer']),
+    needsHeaders: options || Boolean(attrs['http-user-agent'] || attrs['http-referrer'] || attrs['http-referer']),
   };
 }
 

@@ -1,6 +1,7 @@
 import type { EncodingOptions, ServerConfiguration } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, Field, Input, Select, Switch } from '@/components/ui/Form';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { Card } from '@/components/ui/Card';
@@ -29,12 +30,12 @@ export default function PlaybackPage() {
   const [enc, setEnc] = useDraft(encoding.query.data);
   const [srv, setSrv] = useDraft(server.query.data);
 
-  if (encoding.query.error) return <ErrorState error={encoding.query.error} onRetry={() => encoding.query.refetch()} />;
+  const failed = [encoding.query, server.query].filter((q) => q.error && !q.data);
+  if (failed.length) return <ErrorState error={failed[0].error} onRetry={() => failed.forEach((q) => void q.refetch())} />;
   if (!enc || !srv) return <PageSpinner />;
 
   const e = <K extends keyof EncodingOptions>(k: K, v: EncodingOptions[K]) => setEnc((c) => (c ? { ...c, [k]: v } : c));
   const s = <K extends keyof ServerConfiguration>(k: K, v: ServerConfiguration[K]) => setSrv((c) => (c ? { ...c, [k]: v } : c));
-  const num = (v: string, fallback = 0) => (v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
   const hw = enc.HardwareAccelerationType;
 
   const toggleCodec = (codec: string, on: boolean) => {
@@ -148,12 +149,7 @@ export default function PlaybackPage() {
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label={t('admin.playback.encodingThreads')} hint={t('admin.playback.minusOneAutomatic')}>
-            <Input
-              type="number"
-              min={-1}
-              value={enc.EncodingThreadCount}
-              onChange={(ev) => e('EncodingThreadCount', num(ev.target.value, -1))}
-            />
+            <NumberInput min={-1} value={enc.EncodingThreadCount} onChange={(v) => e('EncodingThreadCount', v)} />
           </Field>
           <Field label={t('admin.playback.encoderPreset')}>
             <Select
@@ -168,20 +164,13 @@ export default function PlaybackPage() {
             </Select>
           </Field>
           <Field label={t('admin.playback.h264Crf')} hint={t('admin.playback.lowerBetterQuality')}>
-            <Input type="number" min={0} max={51} value={enc.H264Crf} onChange={(ev) => e('H264Crf', num(ev.target.value, 23))} />
+            <NumberInput min={0} max={51} value={enc.H264Crf} onChange={(v) => e('H264Crf', v)} />
           </Field>
           <Field label={t('admin.playback.h265Crf')}>
-            <Input type="number" min={0} max={51} value={enc.H265Crf} onChange={(ev) => e('H265Crf', num(ev.target.value, 28))} />
+            <NumberInput min={0} max={51} value={enc.H265Crf} onChange={(v) => e('H265Crf', v)} />
           </Field>
           <Field label={t('admin.playback.audioDownmixBoost')}>
-            <Input
-              type="number"
-              step={0.1}
-              min={0.5}
-              max={3}
-              value={enc.DownMixAudioBoost}
-              onChange={(ev) => e('DownMixAudioBoost', num(ev.target.value, 2))}
-            />
+            <NumberInput step={0.1} min={0.5} max={3} value={enc.DownMixAudioBoost} onChange={(v) => e('DownMixAudioBoost', v)} />
           </Field>
         </div>
         <div className="mt-4">
@@ -212,20 +201,10 @@ export default function PlaybackPage() {
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={t('admin.playback.throttleAfterSeconds')}>
-            <Input
-              type="number"
-              min={0}
-              value={enc.ThrottleDelaySeconds}
-              onChange={(ev) => e('ThrottleDelaySeconds', num(ev.target.value, 180))}
-            />
+            <NumberInput min={0} value={enc.ThrottleDelaySeconds} onChange={(v) => e('ThrottleDelaySeconds', v)} />
           </Field>
           <Field label={t('admin.playback.keepSegmentsForSeconds')}>
-            <Input
-              type="number"
-              min={0}
-              value={enc.SegmentKeepSeconds}
-              onChange={(ev) => e('SegmentKeepSeconds', num(ev.target.value, 720))}
-            />
+            <NumberInput min={0} value={enc.SegmentKeepSeconds} onChange={(v) => e('SegmentKeepSeconds', v)} />
           </Field>
         </div>
       </Card>
@@ -233,34 +212,22 @@ export default function PlaybackPage() {
       <Card title={t('admin.playback.resume')} description={t('admin.playback.resumeDescription')}>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label={t('admin.playback.minimumResume')} hint={t('admin.playback.belowThisProgressIsnT')}>
-            <Input type="number" min={0} max={100} value={srv.MinResumePct} onChange={(ev) => s('MinResumePct', num(ev.target.value, 5))} />
+            <NumberInput min={0} max={100} value={srv.MinResumePct} onChange={(v) => s('MinResumePct', v)} />
           </Field>
           <Field label={t('admin.playback.maximumResume')} hint={t('admin.playback.maxResumeHint')}>
-            <Input
-              type="number"
-              min={1}
-              max={100}
-              value={srv.MaxResumePct}
-              onChange={(ev) => s('MaxResumePct', num(ev.target.value, 90))}
-            />
+            <NumberInput min={1} max={100} value={srv.MaxResumePct} onChange={(v) => s('MaxResumePct', v)} />
           </Field>
           <Field label={t('admin.playback.minimumDurationSeconds')} hint={t('admin.playback.minResumeDurationHint')}>
-            <Input
-              type="number"
-              min={0}
-              value={srv.MinResumeDurationSeconds}
-              onChange={(ev) => s('MinResumeDurationSeconds', num(ev.target.value, 300))}
-            />
+            <NumberInput min={0} value={srv.MinResumeDurationSeconds} onChange={(v) => s('MinResumeDurationSeconds', v)} />
           </Field>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <Field label={t('admin.playback.remoteBitrateLimit')} hint={t('admin.playback.zeroNoLimit')}>
-            <Input
-              type="number"
+            <NumberInput
               min={0}
               step={0.5}
               value={srv.RemoteClientBitrateLimit ? srv.RemoteClientBitrateLimit / 1_000_000 : 0}
-              onChange={(ev) => s('RemoteClientBitrateLimit', Math.round(num(ev.target.value) * 1_000_000))}
+              onChange={(v) => s('RemoteClientBitrateLimit', Math.round(v * 1_000_000))}
             />
           </Field>
         </div>

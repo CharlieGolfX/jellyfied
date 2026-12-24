@@ -73,4 +73,20 @@ describe('calendar', () => {
     expect(page.text()).not.toContain('Other Show');
     page.unmount();
   });
+
+  it('lists all missing episodes, however many there are', async () => {
+    const all = Array.from({ length: 3001 }, (_, i) =>
+      episode(`miss-${i}`, 'fav', { PremiereDate: '2020-01-01T00:00:00Z', IndexNumber: i + 1 }),
+    );
+    const page = await renderPage(<CalendarPage />, {
+      path: '/calendar?tab=missing',
+      server: (path, init, url) => {
+        if (url.searchParams.get('isMissing') !== 'true') return server(path, init, url);
+        const start = Number(url.searchParams.get('startIndex') ?? 0);
+        return { ...list(all.slice(start, start + Number(url.searchParams.get('limit')))), TotalRecordCount: all.length };
+      },
+    });
+    expect(page.text()).toContain('E3001');
+    page.unmount();
+  });
 });

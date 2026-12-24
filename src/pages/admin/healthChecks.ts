@@ -52,7 +52,8 @@ export function findDuplicates(found: Found[]): Found[][] {
   const add = (key: string, f: Found) => {
     const list = groups.get(key);
     if (list) {
-      if (!list.includes(f)) list.push(f);
+      // The same title can be in several libraries' answers: it is no duplicate of itself.
+      if (!list.some((other) => other.item.Id === f.item.Id)) list.push(f);
     } else groups.set(key, [f]);
   };
   for (const f of found) {

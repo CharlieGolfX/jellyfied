@@ -11,7 +11,7 @@ import { Img } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { formatClock, ticksToSeconds } from '@/lib/format';
 import { useAudioPlayer } from '@/player/AudioPlayerProvider';
-import { useInstantMix, usePlay } from '@/player/usePlay';
+import { useInstantMix, usePlay, usePlayList } from '@/player/usePlay';
 import { t } from '@/i18n';
 import { useReveal } from '@/lib/useReveal';
 
@@ -32,11 +32,18 @@ const entryId = (entry: BaseItemDto) => entry.PlaylistItemId ?? entry.Id;
 /** How many tracks are put in the page at first, and with each step down the list. */
 const TRACK_STEP = 100;
 
+/** Whether this row is what plays. In a playlist that holds a song twice, only the copy that was started is. */
+function isPlayingEntry(current: BaseItemDto | null, track: BaseItemDto): boolean {
+  if (current?.Id !== track.Id) return false;
+  return !current.PlaylistItemId || !track.PlaylistItemId || current.PlaylistItemId === track.PlaylistItemId;
+}
+
 export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, numbered = 'index', editablePlaylistId }: TrackListProps) {
   const api = useApi();
   const navigate = useNavigate();
   const player = useAudioPlayer();
   const play = usePlay();
+  const playList = usePlayList();
   const instantMix = useInstantMix();
   const toast = useToast();
   const setFavorite = useSetFavorite();
@@ -108,8 +115,8 @@ export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, num
     }
     // By the entry, not the song: a playlist can hold the same song more than once.
     const idx = audioTracks.indexOf(track);
-    if (player.current?.Id === track.Id) player.toggle();
-    else player.play(audioTracks, Math.max(0, idx));
+    if (isPlayingEntry(player.current, track)) player.toggle();
+    else void playList(audioTracks, Math.max(0, idx));
   };
 
   return (
@@ -123,7 +130,7 @@ export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, num
               {t('item.trackList.disc')} {disc}
             </div>
           ) : null;
-        const isCurrent = player.current?.Id === track.Id;
+        const isCurrent = isPlayingEntry(player.current, track);
         const artists = track.ArtistItems?.length ? track.ArtistItems : [];
         const showArtists = artists.length > 0 && artists.map((a) => a.Name).join(', ') !== albumArtist;
         const art =
@@ -214,7 +221,9 @@ export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, num
                   }
                   className={clsx(
                     'rounded-full p-1.5 transition',
-                    track.UserData?.IsFavorite ? 'text-accent' : 'text-muted opacity-0 group-hover:opacity-100 hover:text-fg',
+                    track.UserData?.IsFavorite
+                      ? 'text-accent'
+                      : 'text-muted opacity-0 group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 pointer-coarse:opacity-100',
                   )}
                   aria-label={t('item.trackList.favorite')}
                 >
@@ -231,12 +240,12 @@ export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, num
                           {
                             label: t('item.trackList.playNext'),
                             icon: <ListPlus size={16} />,
-                            onSelect: () => (player.current ? player.playNext([track]) : player.play([track])),
+                            onSelect: () => (player.current ? player.playNext([track]) : void playList([track], 0)),
                           },
                           {
                             label: t('item.trackList.addToQueue'),
                             icon: <ListEnd size={16} />,
-                            onSelect: () => (player.current ? player.enqueue([track]) : player.play([track])),
+                            onSelect: () => (player.current ? player.enqueue([track]) : void playList([track], 0)),
                           },
                           { label: t('common.instantMix'), icon: <Radio size={16} />, onSelect: () => void instantMix(track) },
                         ]
@@ -272,7 +281,7 @@ export function TrackList({ tracks: listed, albumArtist, showAlbum, showArt, num
                       onClick={toggle}
                       aria-expanded={open}
                       aria-label={t('common.more')}
-                      className="rounded-full p-1.5 text-muted opacity-0 group-hover:opacity-100 hover:text-fg aria-expanded:opacity-100"
+                      className="rounded-full p-1.5 text-muted opacity-0 group-hover:opacity-100 hover:text-fg focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
                     >
                       <MoreHorizontal size={16} />
                     </button>

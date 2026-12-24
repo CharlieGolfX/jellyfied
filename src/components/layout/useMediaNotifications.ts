@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { inParts } from '@/api/ids';
 import { MEDIA } from '@/api/queries';
 import type { ItemsResult } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
@@ -56,11 +57,15 @@ export function useMediaNotifications(): MediaNotification[] {
         seriesIds.length
           ? api.getInBackground<ItemsResult>('/Items', { ...recent, includeItemTypes: 'Episode', isMissing: false, limit: 300 })
           : null,
-        artistIds.length
-          ? api.getInBackground<ItemsResult>('/Items', { ...recent, includeItemTypes: 'MusicAlbum', artistIds, limit: 50 })
-          : null,
+        Promise.all(
+          inParts(artistIds).map((part) =>
+            api.getInBackground<ItemsResult>('/Items', { ...recent, includeItemTypes: 'MusicAlbum', artistIds: part, limit: 50 }),
+          ),
+        ),
       ]);
-      return { episodes: episodes?.Items ?? [], albums: albums?.Items ?? [] };
+      // An album by artists from more than one part comes back with each.
+      const byId = new Map(albums.flatMap((a) => a.Items).map((a) => [a.Id, a]));
+      return { episodes: episodes?.Items ?? [], albums: [...byId.values()] };
     },
     enabled: seriesIds.length + artistIds.length > 0,
     staleTime: 5 * 60_000,

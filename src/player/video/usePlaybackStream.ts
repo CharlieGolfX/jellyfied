@@ -72,6 +72,15 @@ export function usePlaybackStream({
   const hlsRef = useRef<Hls | null>(null);
   const streamRef = useRef<ActiveStream | null>(null);
   const startedRef = useRef(false);
+  /**
+   * The video element the stream plays in. React has let go of its own reference by the time the
+   * player is taken down, which is when the server is told how far it got.
+   */
+  const elementRef = useRef<HTMLVideoElement | null>(null);
+  /** Where the stream is to start, in seconds, until the video element is there. */
+  const pendingStart = useRef<number | null>(null);
+  /** What was asked for last, for trying again: also when nothing came of it. */
+  const wanted = useRef<Pick<LoadOptions, 'audioIndex' | 'subIndex' | 'mediaSourceId'>>({});
   const loadToken = useRef(0);
   const fallbackTried = useRef(false);
   const airPlayRef = useLatest(airPlay);
@@ -98,7 +107,6 @@ export function usePlaybackStream({
   const endSession = useCallback(
     (keepalive: boolean) => {
       const s = streamRef.current;
-      const video = videoRef.current;
       if (!s) return;
       streamRef.current = null;
       if (startedRef.current) {
@@ -109,7 +117,7 @@ export function usePlaybackStream({
             ItemId: itemId,
             MediaSourceId: s.source.Id,
             PlaySessionId: s.playSessionId,
-            PositionTicks: secondsToTicks(video?.currentTime ?? 0),
+            PositionTicks: secondsToTicks(elementRef.current?.currentTime ?? 0),
           },
           keepalive,
         );
@@ -120,8 +128,11 @@ export function usePlaybackStream({
         void api.request('POST', '/LiveStreams/Close', { query: { liveStreamId: s.source.LiveStreamId }, keepalive }).catch(() => {});
       }
     },
-    [api, itemId, videoRef],
+    [api, itemId],
   );
+
+  /** Where playback is or, before the video has got that far, where it is to start. */
+  const position = useCallback(() => elementRef.current?.currentTime || (pendingStart.current ?? 0), []);
 
   const destroyHls = useCallback(() => {
     hlsRef.current?.destroy();
@@ -138,6 +149,9 @@ export function usePlaybackStream({
       setLoading(true);
       setError(null);
       endSession(false);
+      elementRef.current = video;
+      pendingStart.current = opts.start;
+      wanted.current = { audioIndex: opts.audioIndex, subIndex: opts.subIndex, mediaSourceId: opts.mediaSourceId };
       const synced = Boolean(syncItemId) && syncManager?.getSnapshot().playlistItemId === syncItemId;
       if (synced) syncManager?.reloading();
 
@@ -224,8 +238,10 @@ export function usePlaybackStream({
         streamRef.current = active;
         startedRef.current = false;
         setStream(active);
+        wanted.current = { audioIndex, subIndex, mediaSourceId: source.Id };
 
         const start = Math.max(0, opts.start);
+        pendingStart.current = start;
         if (isHls && !active.nativeHls) {
           const hls = await attachHlsJs({
             video,
@@ -236,7 +252,7 @@ export function usePlaybackStream({
             onNoProgress: () => {
               if (videoCopyFailed.current) return;
               videoCopyFailed.current = true;
-              void loadRef.current?.({ ...opts, start: video.currentTime || start, subIndex, audioIndex });
+              void loadRef.current?.({ ...opts, start: position(), subIndex, audioIndex });
             },
             onFatal: (message) => {
               setLoading(false);
@@ -260,7 +276,7 @@ export function usePlaybackStream({
 
         if (subStream && subStream.DeliveryMethod === 'External' && subStream.DeliveryUrl) {
           void showSubtitle(subStream, token, () => {
-            void loadRef.current?.({ ...opts, start: video.currentTime || opts.start, subIndex, audioIndex });
+            void loadRef.current?.({ ...opts, start: position(), subIndex, audioIndex });
           });
         }
 
@@ -284,6 +300,7 @@ export function usePlaybackStream({
       item,
       userId,
       endSession,
+      position,
       destroyHls,
       clearSubtitles,
       showSubtitle,
@@ -320,7 +337,7 @@ export function usePlaybackStream({
     const needsOtherSubtitles = Boolean(track) && !sameDelivery(mode, s.subtitleMode, content) && !(mode === 'burn' && s.burnedSub);
     const reload = (forceTranscode?: boolean) =>
       void load({
-        start: video.currentTime,
+        start: position(),
         audioIndex: s.audioIndex,
         subIndex: s.subIndex,
         bitrate: maxBitrate,
@@ -341,7 +358,7 @@ export function usePlaybackStream({
     void showSubtitle(track, loadToken.current, reload);
     // `inPip` is read through a ref in subtitleModeOf, but a change to it is what this effect is for.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [inPip, airPlay, audioDelayed, load, maxBitrate, subtitleModeOf, showSubtitle, clearSubtitles, videoRef]);
+  }, [inPip, airPlay, audioDelayed, load, position, maxBitrate, subtitleModeOf, showSubtitle, clearSubtitles, videoRef]);
 
   // SyncPlay: hand the video element to the group manager for as long as this player is open.
   useEffect(() => {
@@ -419,7 +436,10 @@ export function usePlaybackStream({
         EventName: eventName,
       });
     };
+    // From here on the video element knows where it is.
+    const onPositioned = () => (pendingStart.current = null);
     const onPlaying = () => {
+      onPositioned();
       setPlaying(true);
       setLoading(false);
       const s = streamRef.current;
@@ -470,7 +490,7 @@ export function usePlaybackStream({
         // The browser's own HLS player gave up on the stream: hls.js copes with more, so try that.
         nativeHlsFailed.current = true;
         void load({
-          start: video.currentTime,
+          start: position(),
           audioIndex: s.audioIndex,
           subIndex: s.subIndex,
           bitrate: maxBitrate,
@@ -483,7 +503,7 @@ export function usePlaybackStream({
         // Direct play failed (unsupported codec in practice) – fall back to a server transcode.
         fallbackTried.current = true;
         void load({
-          start: video.currentTime,
+          start: position(),
           audioIndex: s.audioIndex,
           subIndex: s.subIndex,
           bitrate: maxBitrate,
@@ -496,6 +516,7 @@ export function usePlaybackStream({
       setError(t('player.couldNotBePlayed', { reason: mediaError.message || t('player.errorCode', { code: mediaError.code }) }));
     };
 
+    video.addEventListener('seeking', onPositioned);
     video.addEventListener('playing', onPlaying);
     video.addEventListener('play', onPlay);
     video.addEventListener('pause', onPause);
@@ -513,6 +534,7 @@ export function usePlaybackStream({
     }, 10_000);
     return () => {
       window.clearInterval(timer);
+      video.removeEventListener('seeking', onPositioned);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('play', onPlay);
       video.removeEventListener('pause', onPause);
@@ -526,7 +548,7 @@ export function usePlaybackStream({
       video.removeEventListener('seeked', onSeeked);
       video.removeEventListener('error', onError);
     };
-  }, [api, itemId, load, maxBitrate, videoRef, airPlayRef]);
+  }, [api, itemId, load, position, maxBitrate, videoRef, airPlayRef]);
 
   // ---- Track switching -----------------------------------------------------
   const sourceStreams = stream?.source.MediaStreams ?? [];
@@ -541,7 +563,7 @@ export function usePlaybackStream({
         audioStreams.find((s) => s.Index === index),
       );
     void load({
-      start: videoRef.current?.currentTime ?? 0,
+      start: position(),
       audioIndex: index,
       subIndex: stream.subIndex,
       bitrate: maxBitrate,
@@ -563,11 +585,12 @@ export function usePlaybackStream({
       clearSubtitles();
       const updated = { ...stream, subIndex: index, subtitleMode: mode };
       streamRef.current = updated;
+      wanted.current.subIndex = index;
       setStream(updated);
       if (target) {
         void showSubtitle(target, token, () => {
           void load({
-            start: videoRef.current?.currentTime ?? 0,
+            start: position(),
             audioIndex: updated.audioIndex,
             subIndex: index,
             bitrate: maxBitrate,
@@ -578,7 +601,7 @@ export function usePlaybackStream({
       return;
     }
     void load({
-      start: videoRef.current?.currentTime ?? 0,
+      start: position(),
       audioIndex: stream.audioIndex,
       subIndex: index,
       bitrate: maxBitrate,
@@ -591,7 +614,7 @@ export function usePlaybackStream({
     writeString(BITRATE_KEY, String(bitrate));
     if (!stream) return;
     void load({
-      start: videoRef.current?.currentTime ?? 0,
+      start: position(),
       audioIndex: stream.audioIndex,
       subIndex: stream.subIndex,
       bitrate,
@@ -605,22 +628,18 @@ export function usePlaybackStream({
     nativeHlsFailed.current = false;
     videoCopyFailed.current = false;
     void load({
-      start: videoRef.current?.currentTime || currentTime,
-      audioIndex: stream?.audioIndex,
-      subIndex: stream?.subIndex,
+      ...wanted.current,
+      start: position(),
       bitrate: maxBitrate,
-      mediaSourceId: stream?.source.Id,
     });
   };
 
   const retryTranscode = () => {
     fallbackTried.current = true;
     void load({
-      start: videoRef.current?.currentTime || currentTime,
-      audioIndex: stream?.audioIndex,
-      subIndex: stream?.subIndex,
+      ...wanted.current,
+      start: position(),
       bitrate: maxBitrate,
-      mediaSourceId: stream?.source.Id,
       forceTranscode: true,
     });
   };

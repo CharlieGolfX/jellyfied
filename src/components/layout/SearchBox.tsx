@@ -75,7 +75,7 @@ export function SearchBox() {
   const boxRef = useRef<HTMLDivElement>(null);
   const debounced = useDebounced(term.trim(), 250);
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError } = useQuery({
     queryKey: ['quicksearch', debounced],
     queryFn: async ({ signal }) => {
       const [items, people] = await Promise.all([
@@ -228,7 +228,9 @@ export function SearchBox() {
       {open && debounced.length >= 2 && (
         <div className="animate-pop-in absolute top-12 right-0 left-0 z-50 overflow-hidden rounded-lg bg-base-750 shadow-2xl ring-1 ring-black/40">
           {results.length === 0 && !isFetching && (
-            <div className="px-4 py-6 text-center text-sm text-muted">{t('search.noResultsFor', { query: debounced })}</div>
+            <div className="px-4 py-6 text-center text-sm text-muted">
+              {isError ? t('layout.searchBox.failed') : t('search.noResultsFor', { query: debounced })}
+            </div>
           )}
           {results.map((result, i) => {
             const { item, channel } = result;

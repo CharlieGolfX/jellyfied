@@ -23,7 +23,7 @@ export default function LibraryPage() {
   usePageTitle(library?.Name);
 
   if (isLoading) return <PageSpinner />;
-  if (error || !library) return <ErrorState error={error ?? t('library.libraryNotFound')} onRetry={() => refetch()} />;
+  if (!library) return <ErrorState error={error ?? t('library.libraryNotFound')} onRetry={() => refetch()} />;
 
   if (library.CollectionType === 'livetv') {
     return (

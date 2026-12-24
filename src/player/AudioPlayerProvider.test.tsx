@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BaseItemDto } from '@/api/types';
+import { ToastProvider } from '@/components/ui/Toast';
+import { t } from '@/i18n';
 import { renderHook, stubMediaElements } from '@/test/renderHook';
 
 const m = vi.hoisted(() => ({
@@ -43,7 +45,11 @@ const fire = (type: string) => act(() => void audio.dispatchEvent(new Event(type
 
 function start() {
   const hook = renderHook(() => ({ ...useAudioPlayer(), currentTime: useAudioTime() }), {
-    wrapper: (children) => <AudioPlayerProvider>{children}</AudioPlayerProvider>,
+    wrapper: (children) => (
+      <ToastProvider>
+        <AudioPlayerProvider>{children}</AudioPlayerProvider>
+      </ToastProvider>
+    ),
   });
   return hook;
 }
@@ -127,6 +133,16 @@ describe('playing a queue', () => {
     const { result } = start();
     act(() => result.current.play([]));
     expect(result.current.current).toBeNull();
+  });
+
+  it('plays a song that is in the queue twice in a row twice', () => {
+    const { result } = start();
+    act(() => result.current.play([track('a'), track('a'), track('b')]));
+    fire('playing');
+    const played = vi.spyOn(audio, 'play');
+    fire('ended');
+    expect(result.current.index).toBe(1);
+    expect(played).toHaveBeenCalled();
   });
 });
 
@@ -245,13 +261,66 @@ describe('volume normalization', () => {
   });
 });
 
+describe('a song that does not play', () => {
+  const failed = (name: string) => document.body.textContent!.includes(t('player.songFailed', { name }));
+
+  it('is named, and the next one plays', () => {
+    const { result } = start();
+    act(() => result.current.play(tracks));
+    fire('error');
+    expect(failed('Song a')).toBe(true);
+    expect(result.current.current?.Id).toBe('b');
+    fire('playing');
+    expect(failed('Song b')).toBe(false);
+  });
+
+  it('is not followed by the whole queue when nothing plays', () => {
+    const { result } = start();
+    act(() => result.current.play(['a', 'b', 'c', 'd', 'e'].map((id) => track(id))));
+    for (let i = 0; i < 5; i++) fire('error');
+    expect(result.current.index).toBe(2);
+    expect(result.current.isPlaying).toBe(false);
+  });
+});
+
+describe('the media keys', () => {
+  afterEach(() => void Reflect.deleteProperty(navigator, 'mediaSession'));
+
+  it('are taken back from a video that played in between', () => {
+    const handlers = new Map<string, unknown>();
+    const session = { metadata: null as unknown, setActionHandler: (a: string, h: unknown) => handlers.set(a, h), setPositionState() {} };
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session });
+    vi.stubGlobal('MediaMetadata', function MediaMetadata() {});
+    const { result } = start();
+    act(() => result.current.play(tracks));
+    const mine = session.metadata;
+    expect(mine).not.toBeNull();
+    // As the video player does when it closes.
+    session.metadata = null;
+    handlers.set('play', null);
+    fire('play');
+    expect(session.metadata).toBe(mine);
+    expect(handlers.get('play')).not.toBeNull();
+  });
+});
+
 describe('changing the queue', () => {
+  it('goes on to the second copy when the first of two is removed', () => {
+    const { result } = start();
+    act(() => result.current.play([track('a'), track('a'), track('b')]));
+    fire('playing');
+    const played = vi.spyOn(audio, 'play');
+    act(() => result.current.removeAt(0));
+    expect(result.current.queue.map((q) => q.Id)).toEqual(['a', 'b']);
+    expect(played).toHaveBeenCalled();
+  });
+
   it('adds tracks at the end, or right after the one that is playing', () => {
     const { result } = start();
     act(() => result.current.play(tracks, 1));
     act(() => result.current.enqueue([track('y')]));
     act(() => result.current.playNext([track('x')]));
-    expect(result.current.queue.map((t) => t.Id)).toEqual(['a', 'b', 'x', 'c', 'y']);
+    expect(result.current.queue.map((q) => q.Id)).toEqual(['a', 'b', 'x', 'c', 'y']);
     expect(result.current.current?.Id).toBe('b');
   });
 
@@ -289,10 +358,10 @@ describe('changing the queue', () => {
     const { result } = start();
     act(() => result.current.play(many, 2));
     act(() => result.current.shuffleQueue());
-    const ids = result.current.queue.map((t) => t.Id);
+    const ids = result.current.queue.map((q) => q.Id);
     expect(ids.slice(0, 3)).toEqual(['t0', 't1', 't2']);
-    expect([...ids].sort()).toEqual(many.map((t) => t.Id).sort());
-    expect(ids).not.toEqual(many.map((t) => t.Id));
+    expect([...ids].sort()).toEqual(many.map((q) => q.Id).sort());
+    expect(ids).not.toEqual(many.map((q) => q.Id));
   });
 
   it('empties the queue on stop and unloads the track', () => {

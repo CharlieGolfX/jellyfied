@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { JellyfinApi } from '@/api/client';
 import { isChromium } from '@/api/device';
 import type { MediaStream } from '@/api/types';
 import { useApi } from '@/auth/AuthProvider';
@@ -21,6 +22,12 @@ import {
   type CanvasSubtitles,
   type SubtitleKind,
 } from './subtitleRenderers';
+
+/** The sign-in goes to the user's own server only: subtitles can be at an address elsewhere. */
+const signInFor = (url: string, api: JellyfinApi): Record<string, string> => {
+  const originOf = (address: string) => new URL(address, window.location.href).origin;
+  return originOf(url) === originOf(api.serverUrl) ? { Authorization: api.authorizationHeader() } : {};
+};
 
 /**
  * The subtitles of one playback: fetching the selected track and drawing it (as text over the
@@ -63,6 +70,8 @@ export function useStreamSubtitles({
   const subtitleDelayRef = useLatest(subtitleDelay);
   /** Formats that could not be drawn here during this playback: the server converts them from then on. */
   const undrawable = useRef(new Set<CanvasFormat>());
+  /** Counts what was asked for, "none" included: a track that arrives after another choice is dropped. */
+  const asked = useRef(0);
   const inPipRef = useLatest(inPip);
   const airPlayRef = useLatest(airPlay);
   /** How the selected subtitle track is drawn: 'text' by SubtitleOverlay, 'ass' and 'pgs' on a canvas. */
@@ -83,6 +92,7 @@ export function useStreamSubtitles({
   );
 
   const clearSubtitles = useCallback(() => {
+    asked.current++;
     const video = videoRef.current;
     if (video) video.querySelectorAll('track').forEach((track) => track.remove());
     subtitleTrackRef.current = null;
@@ -100,13 +110,15 @@ export function useStreamSubtitles({
     async (s: MediaStream, token: number): Promise<'ok' | 'failed' | CanvasFormat> => {
       const video = videoRef.current;
       if (!video || !s.DeliveryUrl) return 'failed';
+      const mine = ++asked.current;
+      const outdated = () => token !== loadToken.current || mine !== asked.current;
       let url = /^https?:\/\//i.test(s.DeliveryUrl) ? s.DeliveryUrl : api.serverUrl + s.DeliveryUrl;
       // Styled subtitles that are to be shown as plain text: the server has that version next to the original.
       if (subtitleFormat(url) === 'ass' && (plainStyled() || streamRef.current?.subtitleMode === 'text')) url = plainTextUrl(url);
       const format = isVobSub(s.Codec) ? 'vobsub' : subtitleFormat(url);
       try {
         // The server has no file to deliver for VobSub: those are read out of the video file.
-        const res = format === 'vobsub' ? null : await fetch(url, { headers: { Authorization: api.authorizationHeader() } });
+        const res = format === 'vobsub' ? null : await fetch(url, { headers: signInFor(url, api) });
         if (res && !res.ok) throw new Error(t('player.video.stream.subtitleRequestFailed', { status: res.status }));
         if (format !== 'vtt') {
           const layer = format === 'ass' ? assLayerRef.current : pgsLayerRef.current;
@@ -145,10 +157,11 @@ export function useStreamSubtitles({
               });
             }
           } catch (err) {
+            if (outdated()) return 'ok';
             console.warn(`Could not draw ${format.toUpperCase()} subtitles here`, err);
             return format;
           }
-          if (token !== loadToken.current) {
+          if (outdated()) {
             subtitles.destroy();
             return 'ok';
           }
@@ -158,7 +171,7 @@ export function useStreamSubtitles({
           return 'ok';
         }
         const text = await res!.text();
-        if (token !== loadToken.current) return 'ok';
+        if (outdated()) return 'ok';
         clearSubtitles();
         const blobUrl = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
         subtitleUrlRef.current = blobUrl;

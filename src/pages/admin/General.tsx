@@ -3,6 +3,7 @@ import type { CountryInfo, CultureDto, ServerConfiguration } from '@/api/types';
 import { useApi } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Select, Switch } from '@/components/ui/Form';
+import { NumberInput } from '@/components/ui/NumberInput';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/States';
 import { Card } from '@/components/ui/Card';
@@ -35,7 +36,6 @@ export default function GeneralPage() {
   if (!draft) return <PageSpinner />;
 
   const set = <K extends keyof ServerConfiguration>(k: K, v: ServerConfiguration[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
-  const num = (v: string, fallback = 0) => (v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
 
   return (
     <AdminPage
@@ -137,40 +137,29 @@ export default function GeneralPage() {
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={t('admin.general.monitorDelay')} hint={t('admin.general.waitTimeAfterFileChanges')}>
-            <Input
-              type="number"
-              min={0}
-              value={draft.LibraryMonitorDelay ?? 0}
-              onChange={(e) => set('LibraryMonitorDelay', num(e.target.value, 60))}
-            />
+            <NumberInput min={0} value={draft.LibraryMonitorDelay ?? 0} onChange={(v) => set('LibraryMonitorDelay', v)} />
           </Field>
           {'LibraryScanFanoutConcurrency' in draft && (
             <Field label={t('admin.general.parallelLibraryScanTasks')} hint={t('admin.general.zeroUsesCores')}>
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 value={draft.LibraryScanFanoutConcurrency ?? 0}
-                onChange={(e) => set('LibraryScanFanoutConcurrency', num(e.target.value))}
+                onChange={(v) => set('LibraryScanFanoutConcurrency', v)}
               />
             </Field>
           )}
           {'ParallelImageEncodingLimit' in draft && (
             <Field label={t('admin.general.imageEncodingLimit')} hint={t('admin.general.zeroUsesCores')}>
-              <Input
-                type="number"
-                min={0}
-                value={draft.ParallelImageEncodingLimit ?? 0}
-                onChange={(e) => set('ParallelImageEncodingLimit', num(e.target.value))}
-              />
+              <NumberInput min={0} value={draft.ParallelImageEncodingLimit ?? 0} onChange={(v) => set('ParallelImageEncodingLimit', v)} />
             </Field>
           )}
           {'ActivityLogRetentionDays' in draft && (
             <Field label={t('admin.general.activityLogRetentionDays')} hint={t('admin.general.leaveEmptyToKeepForever')}>
-              <Input
-                type="number"
+              <NumberInput
                 min={1}
-                value={draft.ActivityLogRetentionDays ?? ''}
-                onChange={(e) => set('ActivityLogRetentionDays', e.target.value === '' ? null : num(e.target.value, 30))}
+                value={draft.ActivityLogRetentionDays ?? null}
+                onChange={(v) => set('ActivityLogRetentionDays', v)}
+                onEmpty={() => set('ActivityLogRetentionDays', null)}
               />
             </Field>
           )}

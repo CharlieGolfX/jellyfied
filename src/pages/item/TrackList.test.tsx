@@ -56,6 +56,9 @@ describe('a list of tracks', () => {
     });
     await click(buttons('Play Song a')[1]);
     expect(playing()).toBe('aba 2');
+    // The other copy is another place in the list, not the pause button of this one.
+    await click(rows()[0].querySelector('button')!);
+    expect(playing()).toBe('aba 0');
     page.unmount();
   });
 

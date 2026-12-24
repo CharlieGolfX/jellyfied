@@ -171,7 +171,11 @@ export function ParentalControls({
                 aria-label={t('admin.parentalControls.from')}
                 className="w-24"
                 value={s.StartHour ?? 0}
-                onChange={(e) => setSchedule(i, { StartHour: Number(e.target.value) })}
+                onChange={(e) => {
+                  const start = Number(e.target.value);
+                  // The end moves along when it would come before the start.
+                  setSchedule(i, { StartHour: start, EndHour: Math.max(s.EndHour ?? 24, start + 1) });
+                }}
               >
                 {HOURS.slice(0, -1).map((h) => (
                   <option key={h} value={h}>
