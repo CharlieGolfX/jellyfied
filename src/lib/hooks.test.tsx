@@ -33,6 +33,19 @@ describe('useClock', () => {
     vi.setSystemTime(9_000_000);
     expect(renderHook(() => useClock(5000)).result.current).toBe(9_000_000);
   });
+
+  it('settles on a slow device, where time moves on during every render', () => {
+    let time = 1_000_000;
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => ++time);
+    let renders = 0;
+    const { unmount } = renderHook(() => {
+      renders += 1;
+      return useClock(7000);
+    });
+    expect(renders).toBeLessThanOrEqual(2);
+    unmount();
+    now.mockRestore();
+  });
 });
 
 describe('useReveal', () => {

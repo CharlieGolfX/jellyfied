@@ -52,6 +52,8 @@ shown in the account menu and on the login screen.
   is slow to load no longer appears after another choice was made.
 - Long sessions no longer end at the third picture that couldn't be decoded.
 - The volume of another device follows the slider while it is dragged.
+- The bar for playing on another device no longer crashes on slower devices. The end time and the
+  sleep timer in the player had the same problem.
 - SyncPlay: the music queue plays and removes the right song when the group's queue also has videos,
   or has a song twice.
 - Favorites, a library's recommendations, the search box and the dashboard's playback settings say so
