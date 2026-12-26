@@ -68,6 +68,8 @@ shown in the account menu and on the login screen.
 - Buttons that only appeared under a mouse pointer can be seen on touch screens.
 - Deleting an item that was opened by its address goes to the home page instead of out of the app.
 - A person's page shows all their films and shows.
+- Videos no longer stall for up to a minute when Docker loses a connection to Jellyfin on the same
+  machine: connections are kept and used again, and one that hangs is replaced within seconds.
 
 ### Security
 - The sign-in is only sent along with subtitles that come from the Jellyfin server itself.

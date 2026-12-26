@@ -53,8 +53,13 @@ function broadcaster(req, res) {
       return res.writeHead(404).end();
   }
 }
+// The connections the requests came in on, and how often to hang up on /Unsteady before answering.
+const connections = new Set();
+let hangUps = 0;
 const upstream = http.createServer((req, res) => {
   if (req.url.startsWith('/tv/')) return broadcaster(req, res);
+  connections.add(req.socket);
+  if (req.url === '/Unsteady' && hangUps-- > 0) return req.socket.destroy();
   res.writeHead(200, { 'Content-Type': 'application/json' });
   if ((req.headers.authorization ?? '').includes('Token="admin"') && req.url === '/Users/Me') return res.end(JSON.stringify(ADMIN));
   if ((req.headers.authorization ?? '').includes('Token="member"')) {
@@ -77,7 +82,7 @@ const upstreamPort = upstream.address().port;
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 
-async function withContainer(env, run) {
+async function withContainer(env, run, hosts = []) {
   const name = `jellyfied-test-${process.pid}`;
   spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
   docker(
@@ -89,6 +94,7 @@ async function withContainer(env, run) {
     `${PORT}:80`,
     '--add-host',
     'host.docker.internal:host-gateway',
+    ...hosts.flatMap((host) => ['--add-host', host]),
     ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
     image,
   );
@@ -204,6 +210,46 @@ await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}
   const log = logs.stdout + logs.stderr;
   check('access tokens are kept out of the access log', log.includes('ApiKey=***') && !log.includes('secret-token'));
 });
+
+console.log(`\n${image}: the connections to the server`);
+let gatewayAddress = '';
+await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}` }, async (name) => {
+  gatewayAddress = docker('exec', name, 'sh', '-c', "awk '/host.docker.internal/ && $1 !~ /:/ { print $1; exit }' /etc/hosts");
+  // One connection to nginx, so that one of its workers gets all requests: each keeps its own.
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+  const get = (path) =>
+    new Promise((resolve) => {
+      http.get(`${origin}${path}`, { agent }, (res) => res.resume().on('end', () => resolve(res.statusCode))).on('error', () => resolve(0));
+    });
+  connections.clear();
+  for (let i = 0; i < 10; i++) await get('/jellyfin/System/Info/Public');
+  check('requests share a connection to the server', connections.size === 1, `10 requests used ${connections.size} connections`);
+  hangUps = 2;
+  const unsteady = await get('/jellyfin/Unsteady');
+  check('a request is tried again when its connection breaks', unsteady === 200, `status ${unsteady}`);
+  agent.destroy();
+});
+// 192.0.2.1 is reserved for documentation: nothing answers there, not even to refuse.
+await withContainer(
+  { JELLYFIN_URL: `http://jellyfin.test:${upstreamPort}` },
+  async () => {
+    const started = Date.now();
+    const statuses = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        fetch(`${origin}/jellyfin/System/Info/Public`, { signal: AbortSignal.timeout(15_000) }).then(
+          (r) => r.status,
+          () => 'no answer',
+        ),
+      ),
+    );
+    check(
+      'a connection that hangs is given up on within seconds',
+      statuses.every((s) => s === 200),
+      `${statuses.join(' ')} after ${Date.now() - started} ms`,
+    );
+  },
+  ['jellyfin.test:192.0.2.1', `jellyfin.test:${gatewayAddress}`],
+);
 
 console.log(`\n${image}: keeping the SyncPlay picker's state and the stats summaries`);
 await withContainer({ JELLYFIN_URL: `http://host.docker.internal:${upstreamPort}` }, async (name) => {
