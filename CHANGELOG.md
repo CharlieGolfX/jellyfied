@@ -15,7 +15,8 @@ shown in the account menu and on the login screen.
   couldn't read, films, shows and episodes that are in the library more than once, films and shows
   that aren't identified or have no poster, backdrop or overview, and videos without trickplay
   images in libraries that make them. Each item can be opened, or refreshed (or its trickplay
-  images made again) from the list.
+  images made again) from the list. Libraries your account doesn't have access to are skipped, and it
+  says so.
 
 ### Changed
 - Artists, album artists, studios, genres and tags are edited one per line, no longer separated by

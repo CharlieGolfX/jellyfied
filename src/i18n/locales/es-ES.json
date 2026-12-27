@@ -266,6 +266,10 @@
       "regenerate": "Crear miniaturas",
       "regenerateHint": "Vuelve a crear las miniaturas de búsqueda de este vídeo.",
       "showAll": "Mostrar los {count}",
+      "skipped": {
+        "one": "No se ha revisado {count} biblioteca: tu cuenta no tiene acceso a ella.",
+        "other": "No se han revisado {count} bibliotecas: tu cuenta no tiene acceso a ellas."
+      },
       "starting": "Empezando…",
       "stop": "Detener",
       "title": "Estado de las bibliotecas"

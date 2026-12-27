@@ -266,6 +266,10 @@
       "regenerate": "Lag forhåndsvisning",
       "regenerateHint": "Lager forhåndsvisningsbildene for denne videoen på nytt.",
       "showAll": "Vis alle {count}",
+      "skipped": {
+        "one": "{count} bibliotek ble ikke sjekket: kontoen din har ikke tilgang til det.",
+        "other": "{count} biblioteker ble ikke sjekket: kontoen din har ikke tilgang til dem."
+      },
       "starting": "Starter …",
       "stop": "Stopp",
       "title": "Bibliotekhelse"

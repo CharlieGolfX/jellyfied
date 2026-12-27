@@ -266,6 +266,10 @@
       "regenerate": "Make trickplay",
       "regenerateHint": "Make the trickplay images for this video again.",
       "showAll": "Show all {count}",
+      "skipped": {
+        "one": "{count} library was not checked: your account doesn't have access to it.",
+        "other": "{count} libraries were not checked: your account doesn't have access to them."
+      },
       "starting": "Starting…",
       "stop": "Stop",
       "title": "Library health"

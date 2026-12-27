@@ -64,6 +64,41 @@ describe('library health', () => {
     page.unmount();
   });
 
+  it('skips a library the account may not open, and says so', async () => {
+    // Jellyfin answers 401 there, the same as when the session has ended.
+    const page = await renderPage(<LibraryHealthPage />, {
+      path: '/admin/health',
+      server: (path, init, url) => {
+        if (path === '/Library/VirtualFolders')
+          return [
+            { Name: 'Private', ItemId: 'lib-private', CollectionType: 'homevideos' },
+            { Name: 'Films', ItemId: 'lib-films', CollectionType: 'movies' },
+          ];
+        return server(path, init, url);
+      },
+      respond: (url) => (url.searchParams.get('parentId') === 'lib-private' ? new Response('"Not permitted"', { status: 401 }) : undefined),
+    });
+    act(() => button(page.container, 'Check').click());
+    await page.settle();
+    expect(page.text()).not.toContain('session has expired');
+    expect(page.text()).toContain('3 items checked');
+    expect(page.text()).toContain('1 library was not checked');
+    page.unmount();
+  });
+
+  it('still says when the check fails for another reason', async () => {
+    const page = await renderPage(<LibraryHealthPage />, {
+      path: '/admin/health',
+      server,
+      respond: (url) =>
+        url.searchParams.get('parentId') === 'lib-films' ? new Response('"Database is locked"', { status: 500 }) : undefined,
+    });
+    act(() => button(page.container, 'Check').click());
+    await page.settle();
+    expect(page.text()).toContain('Database is locked');
+    page.unmount();
+  });
+
   it('stops checking when the page is left', async () => {
     let answer = () => {};
     const page = await renderPage(<LibraryHealthPage />, { path: '/admin/health', server });

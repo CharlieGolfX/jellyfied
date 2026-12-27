@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import type { ItemsResult, VirtualFolderInfo } from '@/api/types';
-import type { JellyfinApi } from '@/api/client';
+import { ApiError, type JellyfinApi } from '@/api/client';
 import { useApi } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState } from '@/components/ui/States';
@@ -29,14 +29,20 @@ interface Result {
   report: HealthReport;
   at: string;
   checked: number;
+  /** Libraries this account may not open. */
+  skipped: number;
 }
 
 /** The last result, kept while the app is open, so leaving the page and coming back keeps it. */
 let lastResult: Result | null = null;
 
-/** Goes through every video library, a page of items at a time. */
+/**
+ * Goes through every video library this account can open, a page of items at a time. The list of
+ * libraries has all of them, but Jellyfin only gives an administrator the items of those they have
+ * access to, and answers 401 for the others, as if the session had ended.
+ */
 async function checkLibraries(api: JellyfinApi, signal: AbortSignal, onProgress: (p: Progress) => void): Promise<Result> {
-  const libraries = (await api.get<VirtualFolderInfo[]>('/Library/VirtualFolders', undefined, signal)).filter(
+  const all = (await api.get<VirtualFolderInfo[]>('/Library/VirtualFolders', undefined, signal)).filter(
     (l) => l.ItemId && VIDEO_LIBRARIES.has(l.CollectionType ?? 'mixed'),
   );
   const query = (parentId: string) => ({
@@ -47,18 +53,23 @@ async function checkLibraries(api: JellyfinApi, signal: AbortSignal, onProgress:
     enableUserData: false,
   });
   const counts = await Promise.all(
-    libraries.map((l) =>
-      api
-        .get<ItemsResult>('/Items', { ...query(l.ItemId!), limit: 0, enableTotalRecordCount: true }, signal)
-        .then((r) => r.TotalRecordCount ?? 0),
+    all.map((l) =>
+      api.get<ItemsResult>('/Items', { ...query(l.ItemId!), limit: 0, enableTotalRecordCount: true }, signal).then(
+        (r) => r.TotalRecordCount ?? 0,
+        (err: unknown) => {
+          if (err instanceof ApiError && err.status === 401) return null;
+          throw err;
+        },
+      ),
     ),
   );
-  const total = counts.reduce((a, b) => a + b, 0);
+  const libraries = all.flatMap((library, i) => (counts[i] === null ? [] : [{ library, count: counts[i] }]));
+  const total = libraries.reduce((sum, l) => sum + l.count, 0);
   const collector = new HealthCollector();
   let done = 0;
-  for (const [i, library] of libraries.entries()) {
+  for (const { library, count } of libraries) {
     const trickplay = library.LibraryOptions?.EnableTrickplayImageExtraction === true;
-    for (let start = 0; start < counts[i]; start += PAGE) {
+    for (let start = 0; start < count; start += PAGE) {
       onProgress({ library: library.Name ?? '', done, total });
       const page = await api.get<ItemsResult>(
         '/Items',
@@ -79,7 +90,7 @@ async function checkLibraries(api: JellyfinApi, signal: AbortSignal, onProgress:
       if (page.Items.length < PAGE) break;
     }
   }
-  return { report: collector.finish(), at: new Date().toISOString(), checked: done };
+  return { report: collector.finish(), at: new Date().toISOString(), checked: done, skipped: all.length - libraries.length };
 }
 
 function itemName(f: Found): string {
@@ -267,6 +278,7 @@ export default function LibraryHealthPage() {
         <>
           <p className="text-xs text-faint">
             {t('admin.health.checked', { count: result.checked, items: formatNumber(result.checked), when: formatDateTime(result.at) })}
+            {result.skipped > 0 && ` · ${t('admin.health.skipped', { count: result.skipped })}`}
           </p>
           <div className="space-y-3">
             {CHECKS.map((c) => (
