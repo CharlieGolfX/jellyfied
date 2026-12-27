@@ -140,11 +140,12 @@ interface Options {
   inPip?: boolean;
   airPlay?: boolean;
   audioDelayed?: boolean;
+  preferredSubtitle?: Parameters<typeof usePlaybackStream>[0]['preferredSubtitle'];
 }
 async function start(options: Options = {}) {
   // What the player hands over stays the same from one render to the next, as it does in the player.
   const refs = { videoRef: { current: video }, assLayerRef: { current: document.createElement('div') } };
-  const defaults = { item: item(), navState: {} };
+  const defaults = { item: item(), navState: {}, preferredSubtitle: { pick: () => undefined, ready: true } };
   const hook = renderHook(
     (o: Options) =>
       usePlaybackStream({
@@ -155,6 +156,7 @@ async function start(options: Options = {}) {
         seriesId: undefined,
         rememberAudio: true,
         rememberSubtitles: true,
+        preferredSubtitle: o.preferredSubtitle ?? defaults.preferredSubtitle,
         assLayerRef: refs.assLayerRef,
         pgsLayerRef: refs.assLayerRef,
         subtitleDelay: 0,
@@ -199,6 +201,21 @@ afterEach(() => vi.unstubAllGlobals());
 const fetched = () => (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map(([url]) => url);
 
 describe('starting a video', () => {
+  it('waits until it is known which subtitles are preferred, and starts with those', async () => {
+    const pick = vi.fn(() => 3);
+    const { rerender } = await start({ preferredSubtitle: { pick, ready: false } });
+    expect(asked()).toHaveLength(0);
+    rerender({ preferredSubtitle: { pick, ready: true } });
+    await settle();
+    expect(asked()).toHaveLength(1);
+    expect(asked()[0].SubtitleStreamIndex).toBe(3);
+  });
+
+  it('starts with the subtitles that were asked for, whatever is preferred', async () => {
+    await start({ navState: { subtitleStreamIndex: -1 }, preferredSubtitle: { pick: () => 3, ready: true } });
+    expect(asked()[0].SubtitleStreamIndex).toBe(-1);
+  });
+
   it('plays the file as it is when the server says the browser can', async () => {
     const { result } = await start();
     expect(asked()).toHaveLength(1);

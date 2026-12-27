@@ -17,6 +17,7 @@ import { useAudioPlayer } from './AudioPlayerProvider';
 import { usePlaytimeTracker } from './usePlaytimeTracker';
 import { chromecastSupported, connectChromecast } from './chromecast';
 import { useSeekSteps } from './seekSteps';
+import { usePreferredSubtitle } from './originalLanguage';
 import { PlaybackInfo } from './PlaybackInfo';
 import { pictureStyle, readPictureFit, storePictureFit, type PictureAspect, type PictureFit } from './picture';
 import { clearSleepTimer, getSleepTimer, onSleepTimerFired, useSleepTimer } from './sleepTimer';
@@ -141,6 +142,7 @@ function VideoPlayer({
   const seriesId = item?.Type === 'Episode' ? item.SeriesId : undefined;
   const rememberAudio = user?.Configuration?.RememberAudioSelections !== false;
   const rememberSubtitles = user?.Configuration?.RememberSubtitleSelections !== false;
+  const preferredSubtitle = usePreferredSubtitle(item);
 
   // ---- Up next -----------------------------------------------------------
   const queue = navState.queue;
@@ -202,6 +204,7 @@ function VideoPlayer({
     seriesId,
     rememberAudio,
     rememberSubtitles,
+    preferredSubtitle,
     assLayerRef,
     pgsLayerRef,
     subtitleDelay,

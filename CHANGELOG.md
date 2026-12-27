@@ -17,6 +17,9 @@ shown in the account menu and on the login screen.
   images in libraries that make them. Each item can be opened, or refreshed (or its trickplay
   images made again) from the list. Libraries your account doesn't have access to are skipped, and it
   says so.
+- **Original language** can be chosen as the preferred language under Account settings → Playback,
+  next to the specific languages, for audio and for subtitles separately. It needs Jellyfin 12 or
+  newer.
 
 ### Changed
 - Artists, album artists, studios, genres and tags are edited one per line, no longer separated by
@@ -24,6 +27,8 @@ shown in the account menu and on the login screen.
 - Removing a folder from a library, removing a user's password and deleting a picture ask first.
 - Menus can be used with the arrow keys, and Tab stays inside an open dialog.
 - The library health check stops when its page is left.
+- Choosing a preferred audio language turns off "Play default audio track regardless of language",
+  which would play the file's default track instead.
 - The rest of the interface's text is translated: credits, playback info, and messages about saved
   settings.
 

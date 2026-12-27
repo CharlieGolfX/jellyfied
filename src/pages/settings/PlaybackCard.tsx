@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CultureDto, UserConfiguration, UserDto } from '@/api/types';
+import { useCultures } from '@/api/queries';
+import type { PublicSystemInfo, UserConfiguration, UserDto } from '@/api/types';
 import { useApi, useSession } from '@/auth/AuthProvider';
 import { t } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Field, Select, Switch } from '@/components/ui/Form';
 import { useToast } from '@/components/ui/Toast';
+import { ORIGINAL_LANGUAGE } from '@/player/originalLanguage';
 
 const SUBTITLE_MODES: { value: UserConfiguration['SubtitleMode']; label: string }[] = [
   { value: 'Default', label: t('settings.subtitleModeDefault') },
@@ -22,11 +24,14 @@ export function PlaybackCard({ saved }: { saved: UserConfiguration }) {
   const { userId } = useSession();
   const toast = useToast();
   const qc = useQueryClient();
-  const cultures = useQuery({
-    queryKey: ['cultures'],
-    queryFn: () => api.get<CultureDto[]>('/Localization/Cultures'),
+  const cultures = useCultures();
+  const server = useQuery({
+    queryKey: ['public-system-info'],
+    queryFn: () => api.get<PublicSystemInfo>('/System/Info/Public'),
     staleTime: Infinity,
   });
+  // Older servers don't know which language a film or show was made in.
+  const knowsOriginal = parseInt(server.data?.Version ?? '', 10) >= 12;
   /** What was changed here and isn't saved yet, on top of the saved preferences. */
   const [changes, setChanges] = useState<Partial<UserConfiguration>>({});
   const config = { ...saved, ...changes };
@@ -54,6 +59,22 @@ export function PlaybackCard({ saved }: { saved: UserConfiguration }) {
     .filter((c) => c.ThreeLetterISOLanguageName)
     .sort((a, b) => a.DisplayName.localeCompare(b.DisplayName));
   const set = <K extends keyof UserConfiguration>(key: K, value: UserConfiguration[K]) => setChanges((c) => ({ ...c, [key]: value }));
+  const setAudioLanguage = (language: string) => {
+    set('AudioLanguagePreference', language);
+    // With this on, the server plays the file's default track whatever its language.
+    if (language) set('PlayDefaultAudioTrack', false);
+  };
+  const languageOptions = (current: string | null | undefined) => (
+    <>
+      <option value="">{t('settings.anyLanguage')}</option>
+      {(knowsOriginal || current === ORIGINAL_LANGUAGE) && <option value={ORIGINAL_LANGUAGE}>{t('settings.originalLanguage')}</option>}
+      {languages.map((l) => (
+        <option key={`${l.ThreeLetterISOLanguageName}-${l.DisplayName}`} value={l.ThreeLetterISOLanguageName!}>
+          {l.DisplayName}
+        </option>
+      ))}
+    </>
+  );
 
   return (
     <Card
@@ -67,23 +88,13 @@ export function PlaybackCard({ saved }: { saved: UserConfiguration }) {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('settings.preferredAudioLanguage')}>
-          <Select value={config.AudioLanguagePreference ?? ''} onChange={(e) => set('AudioLanguagePreference', e.target.value)}>
-            <option value="">{t('settings.anyLanguage')}</option>
-            {languages.map((l) => (
-              <option key={`${l.ThreeLetterISOLanguageName}-${l.DisplayName}`} value={l.ThreeLetterISOLanguageName!}>
-                {l.DisplayName}
-              </option>
-            ))}
+          <Select value={config.AudioLanguagePreference ?? ''} onChange={(e) => setAudioLanguage(e.target.value)}>
+            {languageOptions(config.AudioLanguagePreference)}
           </Select>
         </Field>
-        <Field label={t('settings.subtitleLanguage')}>
+        <Field label={t('settings.subtitleLanguage')} hint={t('settings.subtitleLanguageHint')}>
           <Select value={config.SubtitleLanguagePreference ?? ''} onChange={(e) => set('SubtitleLanguagePreference', e.target.value)}>
-            <option value="">{t('settings.anyLanguage')}</option>
-            {languages.map((l) => (
-              <option key={`${l.ThreeLetterISOLanguageName}-${l.DisplayName}`} value={l.ThreeLetterISOLanguageName!}>
-                {l.DisplayName}
-              </option>
-            ))}
+            {languageOptions(config.SubtitleLanguagePreference)}
           </Select>
         </Field>
         <Field label={t('settings.subtitleMode')} className="sm:col-span-2">

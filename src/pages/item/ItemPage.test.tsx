@@ -204,6 +204,25 @@ describe('the item page', () => {
     page.unmount();
   });
 
+  it('has the subtitles in the original language selected when those are preferred', async () => {
+    const Configuration = { ...me.Configuration, SubtitleMode: 'Always', SubtitleLanguagePreference: 'OriginalLanguage' };
+    const page = await renderPage(<ItemPage />, {
+      path: '/item/movie-1',
+      route: '/item/:id',
+      server: (p, i, u) =>
+        p === '/Users/Me'
+          ? { ...me, Configuration }
+          : p === '/Localization/Cultures'
+            ? [{ DisplayName: 'Norwegian', TwoLetterISOLanguageName: 'no', ThreeLetterISOLanguageNames: ['nor'] }]
+            : p === '/Items/movie-1'
+              ? { ...movie, OriginalLanguage: 'no' }
+              : server(p, i, u),
+    });
+    const select = [...page.container.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.text === 'Norwegian'));
+    expect(select?.value).toBe('2');
+    page.unmount();
+  });
+
   it('offers nothing to play of an episode that is missing', async () => {
     const page = await renderPage(<EpisodeRow episode={{ ...episode, LocationType: 'Virtual' } as never} onPlay={() => {}} />, { server });
     await click(button(t('common.more')));

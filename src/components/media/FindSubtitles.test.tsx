@@ -22,11 +22,16 @@ const server: FakeServer = (path, init) => {
   if (path === '/Localization/Cultures')
     return [
       { DisplayName: 'English', ThreeLetterISOLanguageName: 'eng' },
-      { DisplayName: 'Norwegian', ThreeLetterISOLanguageName: 'nor' },
+      {
+        DisplayName: 'Norwegian',
+        TwoLetterISOLanguageName: 'no',
+        ThreeLetterISOLanguageName: 'nor',
+        ThreeLetterISOLanguageNames: ['nor'],
+      },
     ];
   if (path.startsWith('/Items/film/RemoteSearch/Subtitles/nor')) return found;
   if (path.startsWith('/Items/film/RemoteSearch/Subtitles/')) return [];
-  if (path === '/Items/film') return { Id: 'film', MediaStreams: streams };
+  if (path === '/Items/film') return { Id: 'film', Type: 'Movie', OriginalLanguage: 'no', MediaStreams: streams };
   return undefined;
 };
 const shown = () => document.body.textContent!;
@@ -52,6 +57,16 @@ describe('finding subtitles', () => {
     expect(names).toEqual(['Film.2020.BluRay', 'Film.2020.1080p.WEB']);
     expect(shown()).toContain('Matches this file');
     expect(shown()).toContain('120 downloads');
+    page.unmount();
+  });
+
+  it('searches in the language the film was made in when that is preferred', async () => {
+    subtitlePreference = 'OriginalLanguage';
+    const page = await renderPage(<FindSubtitlesDialog item={{ Id: 'film', Name: 'Film' }} onClose={() => {}} />, { server });
+    await page.settle();
+    expect((field('Language') as HTMLSelectElement).value).toBe('nor');
+    const searches = page.requests.filter((r) => r.path.includes('/RemoteSearch/')).map((r) => r.path);
+    expect(searches).toEqual(['/Items/film/RemoteSearch/Subtitles/nor']);
     page.unmount();
   });
 

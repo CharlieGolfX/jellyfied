@@ -339,6 +339,33 @@ describe('the video player', () => {
   });
 });
 
+describe('subtitles in the original language', () => {
+  const japanese = { Type: 'Subtitle', Index: 4, Codec: 'subrip', Language: 'jpn', DeliveryMethod: 'External', DeliveryUrl: '/jpn.vtt' };
+  const both = { ...source, MediaStreams: [...source.MediaStreams, japanese] };
+  const preferring =
+    (show: object | undefined): FakeServer =>
+    (path, init, url) => {
+      if (path.endsWith('/PlaybackInfo')) return { MediaSources: [both], PlaySessionId: 'play-1' };
+      if (path === '/Users/Me')
+        return { ...me, Configuration: { ...me.Configuration, SubtitleMode: 'Always', SubtitleLanguagePreference: 'OriginalLanguage' } };
+      if (path === '/Localization/Cultures')
+        return [{ Name: 'ja', DisplayName: 'Japanese', TwoLetterISOLanguageName: 'ja', ThreeLetterISOLanguageNames: ['jpn'] }];
+      if (path === '/Items/ep-1') return { ...episode(1), MediaSources: [both] };
+      if (path === '/Items/show') return show;
+      return server(path, init, url);
+    };
+
+  it("are shown for an episode by its show's language", async () => {
+    await open('ep-1', preferring({ Id: 'show', Type: 'Series', OriginalLanguage: 'ja' }));
+    expect(asked()[0].SubtitleStreamIndex).toBe(4);
+  });
+
+  it('are left to the server when the language cannot be found out', async () => {
+    await open('ep-1', preferring(undefined));
+    expect(asked()[0].SubtitleStreamIndex).toBeUndefined();
+  });
+});
+
 describe('the next episode', () => {
   it('is announced near the end and starts by itself', async () => {
     await open('ep-1');

@@ -5,6 +5,7 @@ import type { BaseItemDto, MediaStream } from '@/api/types';
 import { useCurrentUser } from '@/auth/AuthProvider';
 import { Hub } from '@/components/media/Hub';
 import { episodeLabel, formatBitrate, formatBytes, formatDay } from '@/lib/format';
+import { usePreferredSubtitle } from '@/player/originalLanguage';
 import { recallTracks, rememberAudioTrack, rememberSubtitleTrack } from '@/player/trackMemory';
 import { ActionBar, CastHub, CreditsList, DetailFrame, ExpandableText, MetaLine } from './common';
 import { t } from '@/i18n';
@@ -65,7 +66,9 @@ export function VideoDetails({ item }: { item: BaseItemDto }) {
   const rememberSubtitles = user?.Configuration?.RememberSubtitleSelections !== false;
   const remembered = recallTracks(seriesId, streams, { audio: rememberAudio, subtitle: rememberSubtitles });
   const effectiveAudio = audioIndex ?? remembered.audioIndex ?? source?.DefaultAudioStreamIndex ?? audioStreams[0]?.Index;
-  const effectiveSub = subtitleIndex ?? remembered.subtitleIndex ?? source?.DefaultSubtitleStreamIndex ?? -1;
+  const preferredSubtitle = usePreferredSubtitle(item);
+  const chosenSub = subtitleIndex ?? remembered.subtitleIndex ?? preferredSubtitle.pick(source, effectiveAudio);
+  const effectiveSub = chosenSub ?? source?.DefaultSubtitleStreamIndex ?? -1;
 
   const episodes = useEpisodes(isEpisode ? (item.SeriesId ?? undefined) : undefined, item.SeasonId ?? undefined);
   const extras = useSpecialFeatures(item.Id, (item.SpecialFeatureCount ?? 0) > 0 || item.Type === 'Movie');
@@ -115,7 +118,8 @@ export function VideoDetails({ item }: { item: BaseItemDto }) {
               playOptions={{
                 mediaSourceId: source?.Id,
                 audioStreamIndex: effectiveAudio ?? undefined,
-                subtitleStreamIndex: effectiveSub,
+                // Until it is known which subtitles are preferred, the player works it out.
+                subtitleStreamIndex: preferredSubtitle.ready ? effectiveSub : (subtitleIndex ?? remembered.subtitleIndex),
               }}
             />
           </div>

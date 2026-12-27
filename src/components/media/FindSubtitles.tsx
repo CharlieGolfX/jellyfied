@@ -1,8 +1,8 @@
 import { Check, Download, Subtitles } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MEDIA } from '@/api/queries';
-import type { BaseItemDto, CultureDto, MediaStream } from '@/api/types';
+import { MEDIA, useCultures, useItem } from '@/api/queries';
+import type { BaseItemDto, MediaStream } from '@/api/types';
 import { currentSubtitleKeys, downloadSubtitle, searchSubtitles, waitForNewSubtitle, type RemoteSubtitleInfo } from '@/api/subtitles';
 import { useApi, useCurrentUser } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/Toast';
 import { t } from '@/i18n';
 import { formatDay } from '@/lib/format';
 import { readString, writeString } from '@/lib/storage';
+import { ORIGINAL_LANGUAGE, useOriginalLanguage } from '@/player/originalLanguage';
 
 /** The language searched last, so the next search starts there. */
 const LANGUAGE_KEY = 'jellyfied.subtitleSearchLanguage';
@@ -44,14 +45,14 @@ export default function FindSubtitlesDialog({
   const toast = useToast();
   const user = useCurrentUser();
   const [chosen, setChosen] = useState<string | null>(() => readString(LANGUAGE_KEY));
-  const language = chosen || user.data?.Configuration?.SubtitleLanguagePreference || 'eng';
+  const preferred = user.data?.Configuration?.SubtitleLanguagePreference;
+  const wantsOriginal = !chosen && preferred === ORIGINAL_LANGUAGE;
+  const details = useItem(wantsOriginal ? item.Id : undefined);
+  const original = useOriginalLanguage(details.data, wantsOriginal);
+  const language = chosen || (wantsOriginal ? original.codes?.[0] : preferred) || 'eng';
   const [downloaded, setDownloaded] = useState<Set<string>>(() => new Set());
 
-  const cultures = useQuery({
-    queryKey: ['cultures'],
-    queryFn: () => api.get<CultureDto[]>('/Localization/Cultures'),
-    staleTime: Infinity,
-  });
+  const cultures = useCultures();
   const languages = (cultures.data ?? [])
     .filter((c) => c.ThreeLetterISOLanguageName)
     .sort((a, b) => a.DisplayName.localeCompare(b.DisplayName));
@@ -60,7 +61,7 @@ export default function FindSubtitlesDialog({
     queryKey: ['subtitle-search', item.Id, language],
     queryFn: ({ signal }) => searchSubtitles(api, item.Id, language, signal),
     // Wait for the account's preferred language rather than searching twice.
-    enabled: Boolean(chosen) || !user.isPending,
+    enabled: Boolean(chosen) || !(user.isPending || details.isLoading || original.loading),
     staleTime: 5 * 60_000,
     retry: false,
   });

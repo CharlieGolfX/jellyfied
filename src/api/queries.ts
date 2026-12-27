@@ -11,7 +11,7 @@ import {
 import { useApi, useSession } from '@/auth/AuthProvider';
 import type { Query } from './client';
 import { itemsByIds } from './ids';
-import type { BaseItemDto, ItemsResult, LegacyQueryFilters, MediaSegment, QueryFilters, UserItemData } from './types';
+import type { BaseItemDto, CultureDto, ItemsResult, LegacyQueryFilters, MediaSegment, QueryFilters, UserItemData } from './types';
 
 export const CARD_FIELDS = [
   'PrimaryImageAspectRatio',
@@ -50,6 +50,17 @@ export function useItem(id: string | undefined) {
     queryKey: [MEDIA, 'item', id],
     queryFn: () => api.get<BaseItemDto>(`/Items/${id}`, { userId }),
     enabled: Boolean(id),
+  });
+}
+
+/** The languages the server knows. */
+export function useCultures(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['cultures'],
+    queryFn: () => api.get<CultureDto[]>('/Localization/Cultures'),
+    staleTime: Infinity,
+    enabled,
   });
 }
 

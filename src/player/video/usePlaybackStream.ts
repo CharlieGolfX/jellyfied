@@ -11,6 +11,7 @@ import { useAudioActions } from '../AudioPlayerProvider';
 import { buildDeviceProfile, MAX_BITRATE } from '../deviceProfile';
 import { reportPlaybackProgress, reportPlaybackStart, reportPlaybackStopped, stopTranscoding } from '../reporting';
 import { useSyncPlayManager } from '../SyncPlayProvider';
+import type { usePreferredSubtitle } from '../originalLanguage';
 import { recallTracks, rememberAudioTrack, rememberSubtitleTrack } from '../trackMemory';
 import type { VideoPlayerState } from '../usePlay';
 import { BITRATE_KEY, readNumber, type ActiveStream, type LoadOptions } from './shared';
@@ -35,6 +36,7 @@ export function usePlaybackStream({
   seriesId,
   rememberAudio,
   rememberSubtitles,
+  preferredSubtitle,
   assLayerRef,
   pgsLayerRef,
   subtitleDelay,
@@ -50,6 +52,8 @@ export function usePlaybackStream({
   seriesId: string | null | undefined;
   rememberAudio: boolean;
   rememberSubtitles: boolean;
+  /** Which subtitles the account's preferences ask for, where the server can't tell (see originalLanguage.ts). */
+  preferredSubtitle: ReturnType<typeof usePreferredSubtitle>;
   /** Covers the whole player; styled subtitles are drawn in it. */
   assLayerRef: RefObject<HTMLElement | null>;
   /** Covers exactly the video element; image subtitles are drawn in it. */
@@ -367,10 +371,11 @@ export function usePlaybackStream({
     return syncManager.attach(video, syncItemId);
   }, [syncItemId, syncManager, videoRef]);
 
-  // Initial load once the item is known.
+  // Initial load once the item is known, and what is needed to pick its subtitles.
   const initialised = useRef(false);
+  const { pick: pickSubtitle, ready: subtitleReady } = preferredSubtitle;
   useEffect(() => {
-    if (!item || initialised.current) return;
+    if (!item || !subtitleReady || initialised.current) return;
     initialised.current = true;
     audioPlayer.pause();
     const resumeAt =
@@ -382,15 +387,16 @@ export function usePlaybackStream({
     setDuration(ticksToSeconds(item.RunTimeTicks));
     const source = item.MediaSources?.find((s) => s.Id === navState.mediaSourceId) ?? item.MediaSources?.[0];
     const remembered = recallTracks(seriesId, source?.MediaStreams, { audio: rememberAudio, subtitle: rememberSubtitles });
+    const audioIndex = navState.audioStreamIndex ?? remembered.audioIndex;
     void load({
       start: resumeAt,
-      audioIndex: navState.audioStreamIndex ?? remembered.audioIndex,
-      subIndex: navState.subtitleStreamIndex ?? remembered.subtitleIndex,
+      audioIndex,
+      subIndex: navState.subtitleStreamIndex ?? remembered.subtitleIndex ?? pickSubtitle(source, audioIndex),
       bitrate: maxBitrate,
       mediaSourceId: navState.mediaSourceId,
       holdStart: Boolean(navState.syncPlaylistItemId),
     });
-  }, [item, load, navState, maxBitrate, audioPlayer, seriesId, rememberAudio, rememberSubtitles]);
+  }, [item, load, navState, maxBitrate, audioPlayer, seriesId, rememberAudio, rememberSubtitles, pickSubtitle, subtitleReady]);
 
   // Teardown on unmount / tab close.
   useEffect(() => {

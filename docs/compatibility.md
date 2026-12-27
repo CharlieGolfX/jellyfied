@@ -3,6 +3,11 @@
 - Jellyfin 10.11 and 12 are supported; the automated tests run against 10.11. Jellyfin 10.9 and 10.10
   are expected to work, with a few features unavailable: storage statistics need 10.11 and Skip
   Intro needs 10.10 or newer. Seek-bar previews only appear for videos with trickplay images.
+- Preferring the original language, for audio or subtitles, needs Jellyfin 12 or newer, and only
+  works for films and shows whose metadata has it (refresh the metadata of those added before the
+  server was updated). For subtitles Jellyfied picks the track itself, as Jellyfin only knows this
+  choice for audio: other Jellyfin apps then find no subtitles in the preferred language. A video
+  that was played before keeps the tracks it had while remembering selections is on.
 - Server-side plugins work as usual. Plugins that modify the Jellyfin web UI have no effect in
   Jellyfied, and plugin settings pages open in the Jellyfin web UI.
 - Live TV covers watching channels, the programme guide, recordings, and scheduling, changing and

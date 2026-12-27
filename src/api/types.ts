@@ -68,7 +68,10 @@ export type MediaStream = Model<
   | 'BitDepth'
   | 'Path',
   'Type' | 'Index'
->;
+> & {
+  /** The track is marked as the original one in its file. New in Jellyfin 12. */
+  IsOriginal?: boolean;
+};
 
 /** A file embedded in a media file, such as a font used by its subtitles. */
 export type MediaAttachment = Model<Server.MediaAttachment, 'Codec' | 'FileName' | 'MimeType' | 'DeliveryUrl', 'Index'>;
@@ -202,7 +205,10 @@ export type BaseItemDto = Model<
     CanDelete?: boolean;
     CanDownload?: boolean;
   }
->;
+> & {
+  /** The language it was made in, usually as a two-letter code. New in Jellyfin 12. */
+  OriginalLanguage?: string | null;
+};
 
 export type TrickplayInfo = Model<
   Server.TrickplayInfoDto,

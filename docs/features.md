@@ -195,8 +195,8 @@ Everything Jellyfied does, in detail. The [README](../README.md#features) has th
 
 ## Account
 
-- Quick Connect sign-in and authorization, profile picture, password, playback language and subtitle
-  preferences, streaming quality per device, time display (24-hour by default, or 12-hour),
+- Quick Connect sign-in and authorization, profile picture, password, preferred audio and subtitle
+  languages (each a specific language or the original one) and other playback preferences, streaming quality per device, time display (24-hour by default, or 12-hour),
   subtitle appearance and interface colours (accent colour, from presets or any colour you pick,
   and background tone).
 - Several accounts on one device: "Add another account" in the account menu keeps the current one
