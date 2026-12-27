@@ -28,6 +28,7 @@ const server: FakeServer = (path, init) => {
   if (path === '/Genres') return { Items: [{ Id: 'g1', Name: 'Drama' }], TotalRecordCount: 1 };
   if (path === '/MusicGenres') return { Items: [], TotalRecordCount: 0 };
   if (path === '/Artists/AlbumArtists') return { Items: [{ Id: 'a', Name: 'The Band', Type: 'MusicArtist' }], TotalRecordCount: 1 };
+  if (path === '/LiveTv/Programs/p1') return programmes[0];
   if (path === '/LiveTv/Programs') return { Items: programmes, TotalRecordCount: programmes.length };
   return { Items: [], TotalRecordCount: 0 };
 };
@@ -118,6 +119,8 @@ describe('the programme guide', () => {
     expect(cells).toHaveLength(1);
     expect(cells[0].querySelector(`[aria-label="${t('liveTv.willBeRecorded')}"]`)).not.toBeNull();
     await click(cells[0]);
+    // Once with what the list has, and again with the programme's own details.
+    await page.settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('The News');
     page.unmount();
   });
