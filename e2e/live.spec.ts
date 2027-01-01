@@ -20,7 +20,8 @@ interface Item {
   Id: string;
   Name: string;
   IndexNumber?: number;
-  MediaStreams?: { Type: string; Codec?: string; Index: number }[];
+  SeasonId?: string;
+  MediaStreams?: { Type: string; Codec?: string; Index: number; IsDefault?: boolean }[];
 }
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
@@ -218,6 +219,57 @@ test.describe('playback on a real server', () => {
     await page.getByRole('button', { name: 'Stop playback' }).click();
     await expect(video(page)).toHaveCount(0);
   });
+
+  test('keeps the sound when the next episode starts by itself', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium tells how much sound it has decoded');
+    // Sound the browser can't decode has to be transcoded. Jellyfin may offer the file as it is when
+    // no audio track is marked as default, unless it is asked for the track by name.
+    const episodes = (
+      await items(page, '/Items', {
+        includeItemTypes: 'Episode',
+        recursive: 'true',
+        fields: 'MediaStreams',
+        sortBy: 'SeriesSortName,ParentIndexNumber,IndexNumber',
+        limit: '400',
+      })
+    ).filter((e) => e.MediaStreams?.some((s) => s.Type === 'Audio' && s.Codec === 'ac3' && !s.IsDefault));
+    const first = episodes.findIndex((e, i) => e.SeasonId && e.SeasonId === episodes[i + 1]?.SeasonId);
+    test.skip(first < 0, 'no two episodes in a row with AC-3 sound not marked as default');
+    const [episode, next] = episodes.slice(first);
+    test.skip(
+      await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="ac-3"') !== ''),
+      'this browser decodes AC-3',
+    );
+    const asked: { MediaSourceId?: string; AudioStreamIndex?: number }[] = [];
+    page.on('request', (request) => {
+      if (/\/PlaybackInfo/.test(request.url()) && request.method() === 'POST') asked.push(request.postDataJSON());
+    });
+    const soundDecoded = () =>
+      video(page).evaluate((v) => (v as HTMLVideoElement & { webkitAudioDecodedByteCount: number }).webkitAudioDecodedByteCount);
+
+    await page.goto(`/item/${episode.Id}`);
+    await page
+      .getByRole('button', { name: 'Play from beginning' })
+      .or(page.getByRole('button', { name: 'Play', exact: true }))
+      .first()
+      .click();
+    await expectPlaying(page);
+    expect(await soundDecoded()).toBeGreaterThan(0);
+
+    // To just before the end; the rest happens by itself.
+    await video(page).evaluate((v: HTMLVideoElement) => void (v.currentTime = v.duration - 1.5));
+    await expect(page).toHaveURL(new RegExp(`/play/${next.Id}$`), { timeout: 30_000 });
+    await expectPlaying(page);
+    expect(await soundDecoded()).toBeGreaterThan(0);
+    // The server only gets it wrong for an episode this account hasn't played yet, so on a server
+    // these tests have run on before, what it was asked for tells more.
+    expect(asked.at(-1)?.MediaSourceId).toBeTruthy();
+    expect(asked.at(-1)?.AudioStreamIndex).toBeGreaterThan(0);
+    await showControls(page);
+    await page.getByRole('button', { name: 'Stop playback' }).click();
+    await expect(video(page)).toHaveCount(0);
+  });
+
   /** Starts a video and switches on one of its subtitle tracks (the first with one of the codecs) from the player's menu. */
   async function playWithSubtitle(page: Page, ...codecs: string[]) {
     const wanted = (s: { Type: string; Codec?: string }) => s.Type === 'Subtitle' && codecs.includes(s.Codec?.toLowerCase() ?? '');

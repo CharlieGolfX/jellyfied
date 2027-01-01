@@ -377,6 +377,8 @@ describe('the next episode', () => {
     await fire('ended');
     await page.until(() => expect(getActiveVideo()?.itemId).toBe('ep-2'));
     expect(asked()).toHaveLength(2);
+    // Started without a page to choose tracks on, so the player has to name them itself.
+    expect(asked()[1]).toMatchObject({ MediaSourceId: 'source-1', AudioStreamIndex: 1 });
     expect(everything()).toContain('Part 2');
   });
 

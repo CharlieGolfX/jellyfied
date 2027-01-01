@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BaseItemDto, MediaSourceInfo, MediaStream } from '@/api/types';
 import { renderHook, stubMediaElements } from '@/test/renderHook';
 import type { ProfileOptions } from '../deviceProfile';
+import { rememberAudioTrack } from '../trackMemory';
 
 // The hook is run for real; the server, the browser's abilities and the subtitle drawing are stand-ins.
 const m = vi.hoisted(() => ({
@@ -115,6 +116,7 @@ const item = (patch: Partial<BaseItemDto> = {}) =>
 interface InfoRequest {
   SubtitleStreamIndex?: number;
   AudioStreamIndex?: number;
+  MediaSourceId?: string;
   EnableDirectPlay: boolean;
   AllowVideoStreamCopy: boolean;
   MaxStreamingBitrate: number;
@@ -140,6 +142,7 @@ interface Options {
   inPip?: boolean;
   airPlay?: boolean;
   audioDelayed?: boolean;
+  seriesId?: string;
   preferredSubtitle?: Parameters<typeof usePlaybackStream>[0]['preferredSubtitle'];
 }
 async function start(options: Options = {}) {
@@ -153,7 +156,7 @@ async function start(options: Options = {}) {
         item: o.item ?? defaults.item,
         navState: o.navState ?? defaults.navState,
         videoRef: refs.videoRef,
-        seriesId: undefined,
+        seriesId: o.seriesId,
         rememberAudio: true,
         rememberSubtitles: true,
         preferredSubtitle: o.preferredSubtitle ?? defaults.preferredSubtitle,
@@ -214,6 +217,31 @@ describe('starting a video', () => {
   it('starts with the subtitles that were asked for, whatever is preferred', async () => {
     await start({ navState: { subtitleStreamIndex: -1 }, preferredSubtitle: { pick: () => 3, ready: true } });
     expect(asked()[0].SubtitleStreamIndex).toBe(-1);
+  });
+
+  // Without both, Jellyfin may offer a file as it is although the browser can't decode its sound.
+  it('names the file and its default audio track when nothing was chosen', async () => {
+    await start();
+    expect(asked()[0]).toMatchObject({ MediaSourceId: 'source-1', AudioStreamIndex: 1 });
+  });
+
+  it('names the file along with the audio track remembered for the show', async () => {
+    const norwegian: MediaStream = { Type: 'Audio', Index: 7, Codec: 'aac', Language: 'nor' };
+    rememberAudioTrack('show', norwegian);
+    await start({ seriesId: 'show', item: item({ MediaSources: [source({ MediaStreams: [...STREAMS, norwegian] })] }) });
+    expect(asked()[0]).toMatchObject({ MediaSourceId: 'source-1', AudioStreamIndex: 7 });
+  });
+
+  it('takes the default audio track of the version that was chosen', async () => {
+    const versions = [source(), source({ Id: 'source-2', DefaultAudioStreamIndex: 4 })];
+    await start({ item: item({ MediaSources: versions }), navState: { mediaSourceId: 'source-2' } });
+    expect(asked()[0]).toMatchObject({ MediaSourceId: 'source-2', AudioStreamIndex: 4 });
+  });
+
+  it('leaves the source of a live channel to the server, which opens a new one each time', async () => {
+    await start({ item: item({ Type: 'TvChannel' }) });
+    expect(asked()[0].MediaSourceId).toBeUndefined();
+    expect(asked()[0].AudioStreamIndex).toBeUndefined();
   });
 
   it('plays the file as it is when the server says the browser can', async () => {

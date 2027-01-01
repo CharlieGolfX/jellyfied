@@ -387,13 +387,20 @@ export function usePlaybackStream({
     setDuration(ticksToSeconds(item.RunTimeTicks));
     const source = item.MediaSources?.find((s) => s.Id === navState.mediaSourceId) ?? item.MediaSources?.[0];
     const remembered = recallTracks(seriesId, source?.MediaStreams, { audio: rememberAudio, subtitle: rememberSubtitles });
-    const audioIndex = navState.audioStreamIndex ?? remembered.audioIndex;
+    // Always say which file and which audio track, as the item's page does: an episode that starts by
+    // itself comes without either. Jellyfin ignores the track without the file, and without a track it
+    // may offer a file as it is although the browser can't decode its sound (when no audio track is
+    // marked as default and the account hasn't played it before), which then plays silently.
+    // A live channel's source is made when it is opened, so that one is left to the server.
+    const live = item.Type === 'TvChannel' || source?.IsInfiniteStream;
+    const audioIndex =
+      navState.audioStreamIndex ?? remembered.audioIndex ?? (live ? undefined : (source?.DefaultAudioStreamIndex ?? undefined));
     void load({
       start: resumeAt,
       audioIndex,
       subIndex: navState.subtitleStreamIndex ?? remembered.subtitleIndex ?? pickSubtitle(source, audioIndex),
       bitrate: maxBitrate,
-      mediaSourceId: navState.mediaSourceId,
+      mediaSourceId: navState.mediaSourceId ?? (live ? undefined : (source?.Id ?? undefined)),
       holdStart: Boolean(navState.syncPlaylistItemId),
     });
   }, [item, load, navState, maxBitrate, audioPlayer, seriesId, rememberAudio, rememberSubtitles, pickSubtitle, subtitleReady]);

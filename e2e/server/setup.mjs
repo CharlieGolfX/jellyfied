@@ -10,7 +10,8 @@
 // that server. It prints the environment for the tests, and appends it to $GITHUB_ENV in CI.
 //
 // The media: two films (and short fillers), a show with two episodes, a song with timed lyrics,
-// and two Live TV channels with a guide, H.264 and AAC in Matroska. The first film is
+// and two Live TV channels with a guide, H.264 and AAC in Matroska. A second show has two episodes
+// with AC-3 sound, which Chromium can't decode, in a track not marked as default. The first film is
 // 720p at 3 Mbps, so lowering the quality transcodes, and has a SubRip and a styled (ASS) subtitle
 // track. ffmpeg cannot write PGS or VobSub from text, so the
 // tests for those skip themselves.
@@ -76,13 +77,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:01.00,0:00:59.00,Default,,0,0,0,,{\\an8}Styled subtitle line
 `;
 
-function video(path, { seconds, subtitles = false, tone = 440, large = false }) {
+function video(path, { seconds, subtitles = false, tone = 440, large = false, surround = false }) {
   const size = large ? '1280x720' : '640x360';
   const inputs = ['-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=25`, '-f', 'lavfi', '-i', `sine=frequency=${tone}:sample_rate=48000`];
   const maps = ['-map', '0:v', '-map', '1:a'];
   const codecs = ['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '50', '-c:a', 'aac', '-b:a', '96k'];
   // Above the player's "2 Mbps 480p" in both size and bitrate, so choosing it makes the server transcode.
   if (large) codecs.push('-b:v', '3M', '-minrate', '3M', '-maxrate', '3M', '-bufsize', '3M');
+  // The later of two options for the same thing counts. Without "passthrough" the Matroska writer may mark the track itself.
+  if (surround) codecs.push('-c:a', 'ac3', '-ac', '6', '-b:a', '384k', '-disposition:a:0', '0', '-default_mode', 'passthrough');
   if (subtitles) {
     inputs.push('-i', '/media/subs.srt', '-i', '/media/subs.ass');
     maps.push('-map', '2', '-map', '3');
@@ -120,7 +123,12 @@ function video(path, { seconds, subtitles = false, tone = 440, large = false }) 
 
 log(`generating media in ${MEDIA}`);
 rmSync(MEDIA, { recursive: true, force: true });
-for (const dir of ['movies/Alpha Test (2020)', 'movies/Sierra Test (2021)', 'shows/Test Show (2022)/Season 01']) {
+for (const dir of [
+  'movies/Alpha Test (2020)',
+  'movies/Sierra Test (2021)',
+  'shows/Test Show (2022)/Season 01',
+  'shows/Zulu Surround Test (2023)/Season 01',
+]) {
   mkdirSync(join(MEDIA, dir), { recursive: true });
 }
 writeFileSync(join(MEDIA, 'subs.srt'), SRT);
@@ -129,6 +137,9 @@ video('movies/Alpha Test (2020)/Alpha Test (2020).mkv', { seconds: 60, subtitles
 video('movies/Sierra Test (2021)/Sierra Test (2021).mkv', { seconds: 30, tone: 660 });
 video('shows/Test Show (2022)/Season 01/Test Show S01E01.mkv', { seconds: 20, tone: 520 });
 video('shows/Test Show (2022)/Season 01/Test Show S01E02.mkv', { seconds: 20, tone: 580 });
+for (const n of [1, 2]) {
+  video(`shows/Zulu Surround Test (2023)/Season 01/Zulu Surround Test S01E0${n}.mkv`, { seconds: 20, tone: 600 + n * 40, surround: true });
+}
 // Enough films for the letter bar and the year filter to matter: three short ones under every
 // letter, copies of one clip. "Az …" sorts after "Alpha Test", which stays the first film.
 const FILLERS = 26 * 3;
@@ -266,9 +277,9 @@ const count = async (types) =>
   (await api('GET', `/Items?recursive=true&includeItemTypes=${types}&userId=${auth.User.Id}&limit=0`)).TotalRecordCount;
 await until(
   'the library scan',
-  async () => (await count('Movie')) === 2 + FILLERS && (await count('Episode')) === 2 && (await count('Audio')) === 1,
+  async () => (await count('Movie')) === 2 + FILLERS && (await count('Episode')) === 4 && (await count('Audio')) === 1,
 );
-log(`libraries scanned: ${2 + FILLERS} films, 1 show with 2 episodes, 1 song with lyrics`);
+log(`libraries scanned: ${2 + FILLERS} films, 2 shows with 2 episodes each, 1 song with lyrics`);
 
 // Live TV: an M3U tuner with two channels that stream a filler film from Jellyfin itself (each
 // at an address of its own: Jellyfin takes channels with the same one to be the same), and an

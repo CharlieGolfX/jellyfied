@@ -37,6 +37,9 @@ shown in the account menu and on the login screen.
 - Saving an item's metadata no longer splits names that contain a comma, such as "Earth, Wind & Fire".
 - A video that falls back to transcoding, or is tried again, continues where it was, with the audio
   and subtitles that were chosen.
+- An episode that starts by itself no longer plays without sound when the browser can't decode its
+  audio and no audio track in the file is marked as default. The audio track remembered for a show is
+  also used for the next episode.
 - The player and the library and item pages stay open when loading their details again fails.
 - SyncPlay: after a lost connection, the app joins its group again and catches up.
 - Playing from a season's or an album's list starts it for the SyncPlay group, or on the device
