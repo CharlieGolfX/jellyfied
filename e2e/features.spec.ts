@@ -269,6 +269,7 @@ test('arrow keys move between the cards of a library, and Enter opens one', asyn
   await mockJellyfin(page, { big: true });
   await page.addInitScript(() => localStorage.setItem('jellyfied.spatialNav', 'on'));
   await signIn(page);
+  await expect(page.getByText('Recently Added in Movies')).toBeVisible();
   await page.goto('/library/lib-movies?tab=library');
   await expect(page.getByText('260 items')).toBeVisible();
   const card = (name: string) => page.getByLabel(name, { exact: true });
